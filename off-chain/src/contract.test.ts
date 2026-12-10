@@ -1,21 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  FargoEscrowContract,
   getBundledValidators,
-  GiftCardContract,
   hasBundledBlueprint,
   type SettingsRef,
+  TUSDRF_TOKEN_NAME_HEX,
 } from "./contract.js";
 import { settingsRefFor } from "./settings.js";
 
-// The blueprint is bundled before tests run (the npm "pretest" hook calls
-// scripts/bundle-blueprint.mjs), so these run only once the on-chain component
-// has been built. They need no wallet or network — script parameterisation and
-// address derivation are pure.
 const bundled = hasBundledBlueprint();
 
-// A throwaway seed UTxO — script derivation is pure, so any well-formed
-// reference works for an offline test.
 const SEED_UTXO = {
   txHash: "0000000000000000000000000000000000000000000000000000000000000000",
   outputIndex: 0,
@@ -32,42 +27,44 @@ function settingsRef(outputIndex: number): SettingsRef {
   );
 }
 
-function offlineContract(settings: SettingsRef): GiftCardContract {
-  return new GiftCardContract({
-    // Pure derivation does not touch these; cast for the offline test.
+function offlineContract(settings: SettingsRef): FargoEscrowContract {
+  return new FargoEscrowContract({
     provider: undefined as never,
     wallet: undefined as never,
-    network: "preview",
+    network: "preprod",
     settings,
   });
 }
 
-describe("GiftCard off-chain", () => {
-  it.runIf(bundled)("bundles both validators from the blueprint", () => {
-    const { giftCard, redeem } = getBundledValidators();
-    expect(giftCard.length).toBeGreaterThan(0);
-    expect(redeem.length).toBeGreaterThan(0);
+describe("FargoEscrowContract off-chain (ContractsLibrary + MeshJS)", () => {
+  it.runIf(bundled)("bundles managed_escrow, escrow, and tusdrf_faucet validators", () => {
+    const { managedEscrow, escrow, tusdrfFaucet } = getBundledValidators();
+    expect(managedEscrow.length).toBeGreaterThan(0);
+    expect(escrow.length).toBeGreaterThan(0);
+    expect(tusdrfFaucet.length).toBeGreaterThan(0);
   });
 
   it.runIf(bundled)(
-    "derives a policy id and redeem address from the bundled blueprint",
+    "derives Preprod script addresses and tUSDrf asset unit from bundled blueprint",
     () => {
-      const scripts = offlineContract(settingsRef(0)).getScripts("hello world", SEED_UTXO);
-
-      // Policy id is a 28-byte blake2b-224 hash → 56 hex chars.
-      expect(scripts.policyId).toMatch(/^[0-9a-f]{56}$/);
-      // Preview/preprod script addresses are bech32 with the `addr_test` HRP.
-      expect(scripts.redeemAddress.startsWith("addr_test")).toBe(true);
-      // The asset unit is policy id + hex token name ("hello world").
-      expect(scripts.unit).toBe(scripts.policyId + "68656c6c6f20776f726c64");
+      const scripts = offlineContract(settingsRef(0)).getScripts();
+      expect(scripts.managedEscrowHash).toMatch(/^[0-9a-f]{56}$/);
+      expect(scripts.standaloneEscrowHash).toMatch(/^[0-9a-f]{56}$/);
+      expect(scripts.tusdrfPolicyId).toMatch(/^[0-9a-f]{56}$/);
+      expect(scripts.managedEscrowAddress.startsWith("addr_test")).toBe(true);
+      expect(scripts.standaloneEscrowAddress.startsWith("addr_test")).toBe(true);
+      expect(scripts.tusdrfUnit).toBe(scripts.tusdrfPolicyId + TUSDRF_TOKEN_NAME_HEX);
     },
   );
 
-  it.runIf(bundled)("binds the redeem address to the Settings instance", () => {
-    const a = offlineContract(settingsRef(0)).getScripts("hello world", SEED_UTXO);
-    const b = offlineContract(settingsRef(1)).getScripts("hello world", SEED_UTXO);
-    // Same mint policy, different redeem script: the settings are a parameter.
-    expect(b.policyId).toBe(a.policyId);
-    expect(b.redeemAddress).not.toBe(a.redeemAddress);
-  });
+  it.runIf(bundled)(
+    "binds managed_escrow script address to the ContractsLibrary Settings NFT instance",
+    () => {
+      const a = offlineContract(settingsRef(0)).getScripts();
+      const b = offlineContract(settingsRef(1)).getScripts();
+      expect(a.standaloneEscrowAddress).toBe(b.standaloneEscrowAddress);
+      expect(a.tusdrfPolicyId).toBe(b.tusdrfPolicyId);
+      expect(a.managedEscrowAddress).not.toBe(b.managedEscrowAddress);
+    },
+  );
 });

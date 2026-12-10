@@ -1,0 +1,41 @@
+{
+  "name": "fargo-cardano",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FARGO Cardano — Delivery-confirmed USDrf stablecoin escrow & privacy-preserving e-commerce built with cardano-init, ContractsLibrary, Aiken (Plutus V3), MeshJS, Lace, and Midnight Compact ZK",
+  "license": "Apache-2.0",
+  "workspaces": [
+    "off-chain",
+    "packages/contract",
+    "packages/cardano",
+    "packages/sdk",
+    "apps/web"
+  ],
+  "scripts": {
+    "build:libs": "npm --workspace fargo-cardano-off-chain run build && npm --workspace @fargo/contract run build && npm --workspace @fargo/cardano run build",
+    "build": "npm run build:libs && npm --workspace @fargo/sdk run build && npm --workspace @fargo/web run build",
+    "typecheck": "npm --workspace fargo-cardano-off-chain run typecheck && npm --workspace @fargo/contract run typecheck && npm --workspace @fargo/cardano run typecheck && npm --workspace @fargo/sdk run typecheck && npm --workspace @fargo/web run typecheck",
+    "pretest": "npm run build:libs",
+    "test": "npm --workspace fargo-cardano-off-chain run test && npm --workspace @fargo/contract run test && npm --workspace @fargo/cardano run test && npm --workspace @fargo/sdk run test",
+    "start:gateway": "npm --workspace @fargo/sdk run start:gateway",
+    "dev": "npm --workspace @fargo/web run dev",
+    "aiken:check": "npm --workspace @fargo/cardano run aiken:check",
+    "aiken:build": "npm --workspace @fargo/cardano run aiken:build"
+  },
+  "keywords": [
+    "cardano",
+    "cardano-init",
+    "contracts-library",
+    "aiken",
+    "meshjs",
+    "lucid-evolution",
+    "lace",
+    "usdrf",
+    "escrow",
+    "defi",
+    "e-commerce",
+    "midnight",
+    "compact",
+    "zero-knowledge"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@fargo/cardano",
+  "version": "0.1.0",
+  "description": "FARGO Cardano Preprod escrow: Aiken validators, tUSDrf faucet policy, Lace (CIP-30) wallet and Lucid Evolution off-chain SDK with a Dry-Run emulator fallback",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./plutus.json": "./dist/plutus.json"
+  },
+  "scripts": {
+    "build": "node --input-type=module -e \"import fs from 'node:fs'; fs.rmSync('dist',{recursive:true,force:true});\" && tsc -p tsconfig.build.json",
+    "aiken:check": "node scripts/aiken.mjs check",
+    "aiken:build": "node scripts/aiken.mjs build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@lucid-evolution/lucid": "^0.8.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}
