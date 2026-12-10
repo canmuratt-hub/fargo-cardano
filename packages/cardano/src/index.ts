@@ -43,9 +43,12 @@ export {
 } from "./emulator.js";
 
 export interface CardanoClientConfig {
-  /** VITE_BLOCKFROST_PREPROD_KEY — enables real Preprod mode */
+  /** VITE_BLOCKFROST_PREPROD_KEY — enables real Preprod mode via Blockfrost / Demeter */
   readonly blockfrostProjectId?: string;
   readonly blockfrostUrl?: string;
+  /** VITE_KOIOS_PREPROD_TOKEN — enables real Preprod mode via Koios (pass token or "public") */
+  readonly koiosApiToken?: string;
+  readonly koiosUrl?: string;
   /** Force the emulator even when a key is present */
   readonly forceDryRun?: boolean;
   readonly tusdrfPolicyId?: string;
@@ -78,10 +81,10 @@ export async function createCardanoEscrowClient(
   if (cfg.forceDryRun) {
     return { backend: createDryRun(cfg), fallbackReason: "Dry-Run mode selected" };
   }
-  if (!cfg.blockfrostProjectId) {
+  if (!cfg.blockfrostProjectId && !cfg.koiosApiToken) {
     return {
       backend: createDryRun(cfg),
-      fallbackReason: "VITE_BLOCKFROST_PREPROD_KEY is not set",
+      fallbackReason: "VITE_BLOCKFROST_PREPROD_KEY / VITE_KOIOS_PREPROD_TOKEN is not set",
     };
   }
   if (!loadEscrowBlueprint().compiled) {
@@ -95,6 +98,8 @@ export async function createCardanoEscrowClient(
     const backend = await LucidPreprodBackend.create({
       blockfrostProjectId: cfg.blockfrostProjectId,
       blockfrostUrl: cfg.blockfrostUrl,
+      koiosApiToken: cfg.koiosApiToken,
+      koiosUrl: cfg.koiosUrl,
       tusdrfPolicyId: cfg.tusdrfPolicyId,
       tusdrfAssetNameHex: cfg.tusdrfAssetNameHex,
     });

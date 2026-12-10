@@ -8,6 +8,7 @@ import {
   Blockfrost,
   Constr,
   Data,
+  Koios,
   Lucid,
   type LucidEvolution,
   type MintingPolicy,
@@ -51,12 +52,17 @@ import {
 import { enableCip30Wallet } from "./wallet.js";
 
 export interface LucidPreprodOptions {
-  readonly blockfrostProjectId: string;
+  readonly blockfrostProjectId?: string;
   readonly blockfrostUrl?: string;
+  /** Alternative Preprod provider: Koios API token (or "public" for unauthenticated Preprod Koios) */
+  readonly koiosApiToken?: string;
+  readonly koiosUrl?: string;
   /** Override tUSDrf asset (e.g. a pre-existing test policy). Disables the faucet if it differs. */
   readonly tusdrfPolicyId?: string;
   readonly tusdrfAssetNameHex?: string;
 }
+
+export const KOIOS_PREPROD_URL = "https://preprod.koios.rest/api/v1";
 
 const CIP20_LABEL = 674;
 
@@ -142,7 +148,7 @@ export class LucidPreprodBackend implements CardanoEscrowBackend {
   private constructor(
     private readonly lucid: LucidEvolution,
     private readonly blockfrostUrl: string,
-    private readonly blockfrostProjectId: string,
+    private readonly blockfrostProjectId: string | undefined,
     opts: LucidPreprodOptions,
   ) {
     const bp = loadEscrowBlueprint();
@@ -171,9 +177,15 @@ export class LucidPreprodBackend implements CardanoEscrowBackend {
   }
 
   public static async create(opts: LucidPreprodOptions): Promise<LucidPreprodBackend> {
-    const url = opts.blockfrostUrl ?? BLOCKFROST_PREPROD_URL;
-    const lucid = await Lucid(new Blockfrost(url, opts.blockfrostProjectId), "Preprod");
-    return new LucidPreprodBackend(lucid, url, opts.blockfrostProjectId, opts);
+    if (opts.blockfrostProjectId) {
+      const url = opts.blockfrostUrl ?? BLOCKFROST_PREPROD_URL;
+      const lucid = await Lucid(new Blockfrost(url, opts.blockfrostProjectId), "Preprod");
+      return new LucidPreprodBackend(lucid, url, opts.blockfrostProjectId, opts);
+    }
+    const koiosUrl = opts.koiosUrl ?? KOIOS_PREPROD_URL;
+    const token = opts.koiosApiToken && opts.koiosApiToken !== "public" ? opts.koiosApiToken : undefined;
+    const lucid = await Lucid(new Koios(koiosUrl, token), "Preprod");
+    return new LucidPreprodBackend(lucid, koiosUrl, undefined, opts);
   }
 
   private requireWallet(): WalletSession {
@@ -182,6 +194,7 @@ export class LucidPreprodBackend implements CardanoEscrowBackend {
   }
 
   private async blockfrost<T>(path: string): Promise<T | null> {
+    if (!this.blockfrostProjectId) return null;
     const res = await fetch(`${this.blockfrostUrl}${path}`, {
       headers: { project_id: this.blockfrostProjectId },
     });

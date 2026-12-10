@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FARGO Cardano — Business &amp; Technical Pitch Deck</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      background: #f5f1e8;
+      color: #191615;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .slide {
+      width: 297mm;
+      height: 209.5mm;
+      padding: 14mm 18mm;
+      background: #f5f1e8;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      overflow: hidden;
+      position: relative;
+    }
+    .slide:last-child {
+      page-break-after: auto;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid #191615;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 10pt;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #9e2323;
+    }
+    .slide-num {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.5pt;
+      color: #5c544d;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 30pt;
+      line-height: 1.12;
+      color: #191615;
+      margin-bottom: 10px;
+    }
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21pt;
+      line-height: 1.18;
+      color: #191615;
+      margin-bottom: 8px;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #1f5138;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .lead {
+      font-size: 12.5pt;
+      color: #3d3630;
+      line-height: 1.45;
+      max-width: 88%;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      flex: 1;
+      align-content: center;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 13px;
+      margin: 8px 0;
+    }
+    .card {
+      background: #fcfbf8;
+      border: 1px solid #c7bdb0;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .card.accent-green {
+      border-top: 4px solid #1f5138;
+    }
+    .card.accent-crimson {
+      border-top: 4px solid #9e2323;
+    }
+    .card.accent-ochre {
+      border-top: 4px solid #7c4d12;
+    }
+    .metric {
+      font-family: Georgia, serif;
+      font-size: 23pt;
+      font-weight: 700;
+      color: #9e2323;
+      margin-bottom: 3px;
+    }
+    .metric.green {
+      color: #1f5138;
+    }
+    p, li {
+      font-size: 9.8pt;
+      line-height: 1.42;
+      color: #2b2623;
+    }
+    ul {
+      padding-left: 16px;
+      margin-top: 4px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fcfbf8;
+      font-size: 9.2pt;
+      margin-top: 6px;
+    }
+    th, td {
+      border: 1px solid #c7bdb0;
+      padding: 6px 9px;
+      text-align: left;
+    }
+    th {
+      background: #efeade;
+      font-weight: 700;
+      color: #191615;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.3pt;
+      background: #efeade;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .pill {
+      background: #e8f1ec;
+      border: 1px solid #b6d3c3;
+      color: #1f5138;
+      font-weight: 700;
+      font-size: 8.8pt;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .pill.crimson {
+      background: #f7eceb;
+      border-color: #dfb9b7;
+      color: #9e2323;
+    }
+    .footer {
+      border-top: 1px solid #dfd8ca;
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.3pt;
+      color: #5c544d;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SLIDE 1: COVER ==================== -->
+  <section class="slide">
+    <div class="topbar">
+      <span class="brand">FARGO CARDANO · DEVX HACKATHON 2026</span>
+      <span class="slide-num">01 / 06 · OVERVIEW</span>
+    </div>
+
+    <div style="margin: auto 0;">
+      <div class="pill-row" style="margin-bottom: 14px;">
+        <span class="pill crimson">Scaffolded with cardano-init</span>
+        <span class="pill">Governed by ContractsLibrary Settings</span>
+        <span class="pill">Aiken Plutus V3 + MeshJS + Lace</span>
+        <span class="pill">Midnight Compact ZK Shield</span>
+      </div>
+      <h1>FARGO — Delivery-Confirmed Stablecoin Escrow &amp; Private Commerce on Cardano</h1>
+      <p class="lead">
+        Drop-in payment escrow and privacy layer for e-commerce and B2B trade. Buyers lock RealFi <strong>USDrf</strong> stablecoins in an Aiken smart contract; sellers ship with on-chain certainty; funds settle on delivery confirmation or refund automatically after deadline—eliminating chargeback fraud while protecting buyer data.
+      </p>
+
+      <div class="grid-3" style="margin-top: 20px;">
+        <div class="card accent-crimson">
+          <div class="metric">0.35%</div>
+          <p><strong>Escrow Settlement Fee</strong> vs. 2.9% + $0.30 legacy payment processors, with zero chargeback fraud.</p>
+        </div>
+        <div class="card accent-green">
+          <div class="metric green">82 / 82</div>
+          <p><strong>Automated Tests Passing</strong> across Aiken Plutus V3, ContractsLibrary UPLC, Ledger Emulator &amp; ZK SDK.</p>
+        </div>
+        <div class="card accent-ochre">
+          <div class="metric" style="color:#7c4d12;">100%</div>
+          <p><strong>Non-Custodial On-Chain Rules</strong> with ContractsLibrary emergency pause &amp; anti-double-satisfaction.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>github.com/canmuratt-hub/fargo-cardano</span>
+      <span>Pay with Cardano · Govern with ContractsLibrary · Privacy with Midnight</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: PROBLEM ==================== -->
+  <section class="slide">
+    <div class="topbar">
+      <span class="brand">FARGO CARDANO · THE PROBLEM</span>
+      <span class="slide-num">02 / 06 · MARKET PAIN</span>
+    </div>
+
+    <div>
+      <h2>Why Merchants &amp; B2B Buyers Still Struggle with Online Settlement</h2>
+      <p class="lead" style="font-size: 10.5pt; margin-bottom: 10px;">
+        Global e-commerce ($6.3T) and cross-border B2B trade ($35T+) force businesses into an expensive choice between reversible card rails and irreversible raw crypto transfers.
+      </p>
+    </div>
+
+    <div class="grid-3" style="flex: 1; align-items: stretch;">
+      <div class="card accent-crimson">
+        <h3 style="color:#9e2323;">1. Fee &amp; Chargeback Bleed</h3>
+        <div class="metric">2.9% – 4.5%</div>
+        <p>Card gateways extract heavy MDR + FX fees while exposing merchants to over <strong>$40B/year in friendly-fraud chargebacks</strong> weeks after goods are delivered.</p>
+      </div>
+      <div class="card accent-ochre">
+        <h3 style="color:#7c4d12;">2. Raw Crypto Counterparty Risk</h3>
+        <div class="metric" style="color:#7c4d12;">0 Buyer Safety</div>
+        <p>Direct stablecoin transfers protect merchants from chargebacks, but buyers have <strong>zero recourse</strong> if an order never ships—blocking mainstream checkout adoption.</p>
+      </div>
+      <div class="card accent-green">
+        <h3>3. Systematic Data Over-Disclosure</h3>
+        <div class="metric green">PII &amp; Balance Leaks</div>
+        <p>Regulated goods and B2B Net-30 suppliers demand raw IDs, bank balances, and credit limits, creating honey-pot databases and exposing trade secrets on public ledgers.</p>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Target Wedge: High-ticket e-commerce electronics, digital hardware, and cross-border B2B suppliers</span>
+      <span>Slide 02</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: ARCHITECTURE ==================== -->
+  <section class="slide">
+    <div class="topbar">
+      <span class="brand">FARGO CARDANO · SOLUTION &amp; STACK</span>
+      <span class="slide-num">03 / 06 · ARCHITECTURE</span>
+    </div>
+
+    <div>
+      <h2>How FARGO Works — Cardano eUTxO Escrow + ContractsLibrary + ZK</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card accent-green">
+        <h3>On-Chain &amp; Tooling Stack</h3>
+        <ul>
+          <li><strong><code>cardano-init</code> Monorepo Seam:</strong> Clean separation between <code>on-chain/</code> (Aiken), <code>off-chain/</code> (MeshJS), <code>blueprint/plutus.json</code>, and <code>devnet/</code> (Yaci DevKit).</li>
+          <li><strong><code>ContractsLibrary</code> Circuit Breaker:</strong> <code>managed_escrow</code> reads the <code>contracts-library</code> <strong>Settings NFT</strong> as a reference input. Pausing halts seller releases during emergencies while still allowing expired buyer refunds.</li>
+          <li><strong>Aiken Plutus V3 Escrow &amp; Faucet:</strong> Enforces buyer signature, exact seller payout, strict POSIX deadline validity intervals, and <strong>single-escrow-input</strong> anti-double-satisfaction.</li>
+          <li><strong>Optional Midnight ZK Shield:</strong> Buyers prove age, KYC tier, and B2B solvency locally in Compact ZK and anchor a 32-byte <code>zk_commitment</code> inside <code>EscrowDatum</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card accent-crimson">
+        <h3>End-to-End Checkout Lifecycle</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Actor</th>
+              <th>On-Chain / Gateway Effect</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Checkout</strong></td>
+              <td>Buyer</td>
+              <td>Selects <code>100 USDrf</code> product in storefront; connects <strong>Lace Wallet</strong> (CIP-30).</td>
+            </tr>
+            <tr>
+              <td><strong>2. Lock</strong></td>
+              <td>Buyer</td>
+              <td>Locks <code>100 tUSDrf</code> at <code>escrow</code> script with inline <code>EscrowDatum</code> &amp; optional ZK commitment.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Ship</strong></td>
+              <td>Seller</td>
+              <td>FARGO Gateway verifies UTxO on Preprod and emits signed <code>fargo.escrow.locked</code> webhook.</td>
+            </tr>
+            <tr>
+              <td><strong>4A. Release</strong></td>
+              <td>Buyer</td>
+              <td>Confirms delivery → <code>ReleaseByBuyer</code> pays seller (requires <code>!pause_protocol</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>4B. Refund</strong></td>
+              <td>Buyer</td>
+              <td>If unshipped past <code>deadline_posix</code> → <code>RefundAfterDeadline</code> returns <code>100 tUSDrf</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Preprod Escrow Script: addr_test1wq6ljnt73rl5smnm9rjmtq4napf6ydz2566atueluyp26uqz3n6ah</span>
+      <span>Slide 03</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4: MONETIZATION & PROFITABILITY ==================== -->
+  <section class="slide">
+    <div class="topbar">
+      <span class="brand">FARGO CARDANO · BUSINESS MODEL &amp; PROFITABILITY</span>
+      <span class="slide-num">04 / 06 · MONETIZATION</span>
+    </div>
+
+    <div>
+      <h2>How FARGO Makes Money — Three Compounding Revenue Streams</h2>
+      <p class="lead" style="font-size: 10pt; margin-bottom: 6px;">
+        FARGO undercuts Stripe/PayPal by <strong>85%+</strong> on transaction fees while generating high-margin protocol and SaaS revenue on Cardano.
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card accent-crimson">
+        <h3 style="color:#9e2323;">Stream 1 · Protocol Take-Rate</h3>
+        <div class="metric">0.35%</div>
+        <p><strong>On-Chain Settlement Fee:</strong> Deducted automatically in <code>USDrf</code> at <code>ReleaseByBuyer</code> (0% fee on expired buyer refunds). Enforced as a protocol fee output in the Aiken validator.</p>
+      </div>
+      <div class="card accent-green">
+        <h3>Stream 2 · RealFi Float Yield</h3>
+        <div class="metric green">1.0% – 1.5% APY</div>
+        <p><strong>sUSDrf Escrow Treasury Share:</strong> For B2B Net-30 / multi-week escrows, opt-in escrowed <code>USDrf</code> earns RealFi <code>sUSDrf</code> T-bill/credit yield—split 70% merchant/buyer, <strong>30% FARGO</strong>.</p>
+      </div>
+      <div class="card accent-ochre">
+        <h3 style="color:#7c4d12;">Stream 3 · Merchant SaaS &amp; ZK</h3>
+        <div class="metric" style="color:#7c4d12;">$99 – $499/mo</div>
+        <p><strong>Shopify / WooCommerce / ERP Tier:</strong> Turnkey plugins, HMAC-signed webhook guarantees, dispute SLA tooling, and Midnight ZK compliance verification seats.</p>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Growth Stage</th>
+          <th>Active Merchants</th>
+          <th>Monthly Escrow GMV</th>
+          <th>Settlement Fees (0.35%)</th>
+          <th>SaaS + Float Yield</th>
+          <th>Annualized Revenue (ARR)</th>
+          <th>Est. Gross Margin</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Year 1 (Seed / Niche)</strong></td>
+          <td>120 merchants</td>
+          <td>$2.5M / mo</td>
+          <td>$8,750 / mo</td>
+          <td>$14,200 / mo</td>
+          <td><strong>$275,400 / yr</strong></td>
+          <td>~84% (non-custodial infra)</td>
+        </tr>
+        <tr>
+          <td><strong>Year 2 (Plugin Scale)</strong></td>
+          <td>850 merchants</td>
+          <td>$22.0M / mo</td>
+          <td>$77,000 / mo</td>
+          <td>$98,000 / mo</td>
+          <td><strong>$2.10M / yr</strong></td>
+          <td>~88%</td>
+        </tr>
+        <tr>
+          <td><strong>Year 3 (B2B Trade)</strong></td>
+          <td>3,000+ enterprises</td>
+          <td>$110.0M / mo</td>
+          <td>$385,000 / mo</td>
+          <td>$410,000 / mo</td>
+          <td><strong>$9.54M / yr</strong></td>
+          <td>~91%</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer">
+      <span>Merchant ROI: On a $100k/mo store, switching from 2.9% cards to 0.35% FARGO saves the merchant $30,600/year.</span>
+      <span>Slide 04</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5: GO-TO-MARKET & COMPETITION ==================== -->
+  <section class="slide">
+    <div class="topbar">
+      <span class="brand">FARGO CARDANO · GO-TO-MARKET &amp; COMPETITIVE ADVANTAGE</span>
+      <span class="slide-num">05 / 06 · COMPETITIVE MOAT</span>
+    </div>
+
+    <div>
+      <h2>Go-To-Market Wedge &amp; Why Cardano Wins This Category</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>Stripe / PayPal</th>
+              <th>Raw Stablecoin Pay</th>
+              <th>FARGO Cardano</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Merchant Fee</strong></td>
+              <td>2.9% + $0.30 (+ FX)</td>
+              <td>~$0.15 network fee</td>
+              <td><strong>0.35% + ~$0.18 ADA</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Buyer Delivery Protection</strong></td>
+              <td>Yes (centralized)</td>
+              <td>None (irreversible)</td>
+              <td><strong>On-Chain Plutus Escrow</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Chargeback Fraud Risk</strong></td>
+              <td>High (90–120 days)</td>
+              <td>None</td>
+              <td><strong>Zero post-release</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Emergency Governance</strong></td>
+              <td>Arbitrary account freeze</td>
+              <td>None</td>
+              <td><strong>ContractsLibrary Settings</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Buyer Privacy / ZK</strong></td>
+              <td>Full PII stored</td>
+              <td>Public wallet graph</td>
+              <td><strong>Midnight ZK Commitment</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card accent-green">
+        <h3>3-Phase Go-To-Market Execution</h3>
+        <ul>
+          <li><strong>Phase 1 — Cardano-Native &amp; High-Risk Hardware Stores (Months 1–3):</strong> Onboard Web3 hardware, electronics, and cross-border digital goods merchants suffering from 4%+ card declines and chargebacks, using Lace Wallet + RealFi <code>USDrf</code>.</li>
+          <li><strong>Phase 2 — WooCommerce &amp; Shopify Drop-In Plugins (Months 4–8):</strong> Wrap FARGO's existing HMAC-SHA256 webhook gateway (<code>/v1/store/orders</code>) into 1-click checkout plugins requiring zero smart-contract knowledge from merchants.</li>
+          <li><strong>Phase 3 — Cross-Border B2B Net-30 Invoicing (Months 9–18):</strong> Combine Midnight ZK credit-solvency proofs with yield-bearing <code>sUSDrf</code> escrows to replace slow, expensive bank Letters of Credit ($1,500+ per shipment).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Why Cardano eUTxO: Deterministic fees, native USDrf asset accounting without ERC-20 approve exploits, and formal ContractsLibrary specs.</span>
+      <span>Slide 05</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6: EXECUTION, SECURITY & TEAM ==================== -->
+  <section class="slide">
+    <div class="topbar">
+      <span class="brand">FARGO CARDANO · EXECUTION, SECURITY &amp; TEAM</span>
+      <span class="slide-num">06 / 06 · VERIFICATION</span>
+    </div>
+
+    <div>
+      <h2>Shipped Today — Tested End-to-End, Ready for Production Iteration</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card accent-green">
+        <h3>Security &amp; Test Coverage (82 Passing Tests)</h3>
+        <ul>
+          <li><strong>21 Aiken On-Chain Unit Tests:</strong> Buyer signature checks, exact seller payout, strict POSIX deadline bounds, anti-double-satisfaction (single escrow input), <code>tUSDrf</code> mint cap, and <code>ContractsLibrary</code> pause/unpause enforcement.</li>
+          <li><strong>10 Off-Chain MeshJS + UPLC V3 Tests:</strong> Real Conway Plutus V3 UPLC script evaluation verifying live release, deadline refund, and circuit-breaker rejection when paused.</li>
+          <li><strong>20 Cardano Ledger Emulator &amp; Core Specs:</strong> Full lock/release/refund execution on compiled Plutus V3 scripts.</li>
+          <li><strong>31 Gateway Webhook &amp; Midnight Compact ZK Tests:</strong> HMAC-SHA256 signed <code>fargo.escrow.*</code> webhooks and selective-disclosure ZK commitments.</li>
+        </ul>
+      </div>
+
+      <div class="card accent-crimson">
+        <h3>Preprod Identifiers &amp; Team</h3>
+        <p style="margin-bottom: 6px;"><strong>Standalone Escrow Address (Preprod):</strong><br><code>addr_test1wq6ljnt73rl5smnm9rjmtq4napf6ydz2566atueluyp26uqz3n6ah</code></p>
+        <p style="margin-bottom: 6px;"><strong>Managed Escrow Blueprint Hash (ContractsLibrary):</strong><br><code>dffc0e94bf347f0116dcbd6517ba14a9de398a9dafbbec80da0da2e1</code></p>
+        <p style="margin-bottom: 10px;"><strong><code>tUSDrf</code> Preprod Policy ID:</strong><br><code>0b7b24474e1166bc52dd6ed4b267cbfb53d84216ad5f94010a8091a6</code></p>
+
+        <h3 style="margin-top: 8px;">FARGO Team</h3>
+        <ul>
+          <li><strong>Murat Can Küçükkılıç</strong> (<code>@canmuratt-hub</code>) — Architecture, Smart Contracts, Backend &amp; ZK Integration</li>
+          <li><strong>Yunus Ayyıldız</strong> (<code>@yunusayyldz</code>) — Cardano Off-Chain SDK, Storefront UI &amp; Escrow Gateway</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Repository: https://github.com/canmuratt-hub/fargo-cardano</span>
+      <span>Thank You · FARGO Team</span>
+    </div>
+  </section>
+
+</body>
+</html>

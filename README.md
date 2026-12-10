@@ -6,93 +6,110 @@
 [![Scaffold: cardano-init](https://img.shields.io/badge/Scaffold-cardano--init_0.6.1-0033ad.svg)](https://github.com/input-output-hk/cardano-init)
 [![Library: ContractsLibrary](https://img.shields.io/badge/ContractsLibrary-Aiken_%2B_MeshJS-1f5138.svg)](https://github.com/input-output-hk/contracts-library)
 [![On-Chain: Aiken Plutus V3](https://img.shields.io/badge/Aiken-v1.1.24_Plutus_V3-191615.svg)](./on-chain)
+[![Tests: 82 Passing](https://img.shields.io/badge/Tests-82_Passing-1f5138.svg)](#4-quick-start--one-command-preprod-frontend--test-suites)
 
-Built for the **Cardano DevX Hackathon** (`alwaystrue` × Input Output). Scaffolded from commit #1 with [`cardano-init --contracts-library`](https://github.com/input-output-hk/cardano-init) and powered on-chain and off-chain by [`ContractsLibrary`](https://github.com/input-output-hk/contracts-library).
+Built for the **Cardano DevX Hackathon 2026** (`alwaystrue` × Input Output). Scaffolded from commit #1 (`c830537`) with [`cardano-init --contracts-library`](https://github.com/input-output-hk/cardano-init) and powered on-chain and off-chain by [`ContractsLibrary`](https://github.com/input-output-hk/contracts-library).
 
----
-
-## 1. What Problem Does FARGO Solve?
-
-Online commerce and B2B supply-chain purchases suffer from two simultaneous trust failures:
-1. **Counterparty & Delivery Risk:** Buyers hesitate to send irreversible crypto/stablecoin payments upfront, while merchants refuse to ship high-value goods without guaranteed funds.
-2. **Data Over-Disclosure:** Proving age, KYC/KYB compliance, or B2B credit solvency forces buyers to hand over raw identity documents and financial balances to merchant databases.
-
-**FARGO Cardano** solves both in a modular commerce layer:
-- **Delivery-Confirmed Stablecoin Escrow (`on-chain/` + `off-chain/`):** Buyers lock RealFi **USDrf** (represented on Preprod/Preview by the `tUSDrf` testnet demo token) inside an **Aiken Plutus V3** escrow validator via **Lace Wallet (CIP-30)**. Funds release to the seller upon buyer delivery confirmation (`ReleaseByBuyer`), or refund to the buyer if the delivery deadline expires (`RefundAfterDeadline`), with strict anti-double-satisfaction enforcement.
-- **`ContractsLibrary` Settings Circuit Breaker:** The `managed_escrow` validator reads a **`contracts-library` Settings UTxO** (`input-output-hk/contracts-library-aiken` + `@contracts-library/meshjs`) as a reference input. Protocol admins can pause settlements (`pause_protocol = True`) during an incident while still allowing buyers to reclaim expired refunds after `deadline_posix`.
-- **Optional Midnight ZK Privacy Shield (`packages/contract/`):** Integrates Midnight **Compact** zero-knowledge circuits (`fargo.compact`) so buyers can seal a 32-byte compliance & solvency `zk_commitment` directly into the Cardano `EscrowDatum` without revealing PII or bank balances—and without ever blocking the base Cardano escrow flow.
-- **Interactive Storefront & Order Lifecycle (`apps/web/` + `packages/sdk/`):** A full boutique hardware store with a featured **100 USDrf** item, `+500 Test USDrf` one-click faucet, 90-second jury quick-refund mode, Buyer/Seller switcher, HMAC-SHA256 signed `fargo.escrow.*` webhooks, and live **Cardanoscan** links.
+📄 **Business & Profitability Pitch Deck (PDF):** [`docs/FARGO_Cardano_Pitch_Deck.pdf`](./docs/FARGO_Cardano_Pitch_Deck.pdf) · **Protocol Spec:** [`spec/escrow.md`](./spec/escrow.md)
 
 ---
 
-## 2. Repository Architecture (`cardano-init` Interface Contract + Commerce Apps)
+## 1. Project Overview
 
-```text
-fargo-cardano/
-├── on-chain/                    # Aiken v1.1.24 (Plutus V3) + contracts-library-aiken (21 unit tests)
-│   ├── validators/escrow.ak     # managed_escrow (ContractsLibrary Settings-gated) + standalone escrow
-│   ├── validators/tusdrf.ak     # tUSDrf Testnet Demo Token faucet policy (<= 10,000 tUSDrf/tx)
-│   └── lib/protocol_settings.ak # Reads ContractsLibrary Settings reference input
-├── off-chain/                   # MeshJS + @contracts-library/meshjs transaction builders & CLI
-│   └── src/
-│       ├── contract.ts          # FargoEscrowContract (lock, release w/ Settings ref, refund, mint)
-│       ├── settings.ts          # Launch / propose / apply ContractsLibrary Settings UTxO
-│       └── cli.ts               # CLI for settings-init, pause, unpause, mint-tusdrf, lock, release
-├── devnet/                      # Yaci DevKit local chain integration smoke test
-├── blueprint/                   # Shared CIP-57 blueprint seam (populated by `just build`)
-├── spec/                        # Human-readable protocol specification (`spec/escrow.md`)
-├── packages/
-│   ├── cardano/                 # @fargo/cardano — Lace CIP-30 wallet, Preprod backend & ledger emulator
-│   ├── contract/                # @fargo/contract — Midnight Compact ZK circuits (fargo.compact)
-│   └── sdk/                     # @fargo/sdk — FARGO REST Gateway (:8787) & signed escrow webhooks
-└── apps/
-    └── web/                     # @fargo/web — Live Demo Store, Buyer/Seller Escrow Panel & ZK Lab (:5173)
-```
+Online commerce and cross-border B2B trade face two simultaneous trust failures:
+1. **Counterparty & Chargeback Risk:** Card rails charge 2.9%–4.5% and expose merchants to $40B+/yr in chargeback fraud, while raw irreversible stablecoin transfers leave buyers with zero protection if an order never ships.
+2. **Data Over-Disclosure:** Proving age, KYC/KYB compliance, or B2B trade-credit solvency forces buyers to expose raw identity documents and bank balances to merchant databases.
+
+**FARGO Cardano** is a modular e-commerce escrow and privacy infrastructure:
+- **Delivery-Confirmed Stablecoin Escrow (`on-chain/` + `off-chain/`):** Buyers shop in a live storefront, connect **Lace Wallet (CIP-30)**, and lock RealFi **USDrf** (represented on Preprod by the `tUSDrf` testnet demo token) inside an **Aiken Plutus V3** escrow contract. Funds release to the seller upon buyer delivery confirmation (`ReleaseByBuyer`) or refund automatically to the buyer once `deadline_posix` expires (`RefundAfterDeadline`), protected against double-satisfaction attacks.
+- **`ContractsLibrary` Settings Circuit Breaker:** `managed_escrow` reads a **`contracts-library` Settings UTxO** (`input-output-hk/contracts-library-aiken` + `@contracts-library/meshjs`) as a reference input. Protocol administrators can pause seller settlements (`pause_protocol = True`) during an incident without trapping expired buyer refunds.
+- **Optional Midnight ZK Privacy Shield (`packages/contract/`):** Buyers can optionally attach a 32-byte zero-knowledge compliance & solvency `zk_commitment` into `EscrowDatum` without leaking PII—and without ever blocking the base Cardano payment flow.
 
 ---
 
-## 3. Quick Start — Build, Test & Run Live Storefront
+## 2. Cardano Preprod Script Addresses & Policy IDs
 
-### A. Run All Automated Tests (Off-Chain MeshJS + Cardano Ledger Emulator + Compact ZK + SDK)
+All validators in [`on-chain/validators/`](./on-chain/validators) are compiled with **Aiken `v1.1.24+bacbeb3` (Plutus V3)** against `aiken-lang/stdlib v4.0.0` and `input-output-hk/contracts-library-aiken v0.1.0`.
+
+| Validator / Asset | Role | Preprod Address / Policy ID / Script Hash |
+| :--- | :--- | :--- |
+| **`escrow.escrow.spend`** | Standalone Preprod Escrow Validator | **Preprod Address:** `addr_test1wq6ljnt73rl5smnm9rjmtq4napf6ydz2566atueluyp26uqz3n6ah`<br>**Script Hash:** `35f94d7e88ff486e7b28e5b582b3e853a2344aa6b5d5f33fe102ad70` |
+| **`escrow.managed_escrow.spend`** | `ContractsLibrary` Settings-Gated Escrow Validator *(parameterised by `(settings_policy, settings_token_name)`)* | **Unapplied Blueprint Hash:** `dffc0e94bf347f0116dcbd6517ba14a9de398a9dafbbec80da0da2e1`<br>*(Derived per Settings NFT deployment via `FargoEscrowContract.getScripts()`)* |
+| **`tusdrf.tusdrf_faucet.mint`** | `tUSDrf` Testnet Demo Token Minting Policy (`<= 10,000 tUSDrf/tx`) | **Policy ID:** `0b7b24474e1166bc52dd6ed4b267cbfb53d84216ad5f94010a8091a6`<br>**Asset Name Hex:** `745553447266` (`"tUSDrf"`)<br>**Full Asset Unit:** `0b7b24474e1166bc52dd6ed4b267cbfb53d84216ad5f94010a8091a6745553447266` |
+| **`ContractsLibrary` Settings** | Precompiled `settingsTypedScript` from `@contracts-library/meshjs@0.2.0` | **Token Name Hex:** `73657474696e6773` (`"settings"`) — deployed via `npx tsx src/cli.ts settings-init` in `off-chain/` |
+
+---
+
+## 3. Team Members (`FARGO Team`)
+
+| Name | GitHub | Role |
+| :--- | :--- | :--- |
+| **Murat Can Küçükkılıç** | [@canmuratt-hub](https://github.com/canmuratt-hub) | Protocol Architecture, Aiken Smart Contracts, Backend & ZK Integration |
+| **Yunus Ayyıldız** | [@yunusayyldz](https://github.com/yunusayyldz) | Cardano Off-Chain SDK, Interactive Storefront UI & Escrow Webhook Gateway |
+
+---
+
+## 4. Quick Start — One-Command Preprod Frontend & Test Suites
+
+### A. Run the Frontend Against Cardano Preprod in One Command
+
+1. Copy [`.env.example`](./.env.example) to `.env.local` and supply **either** a **Blockfrost** Preprod key (`VITE_BLOCKFROST_PREPROD_KEY`) **or** a **Koios** Preprod token (`VITE_KOIOS_PREPROD_TOKEN`):
 
 ```bash
+cp .env.example .env.local
+# Set VITE_BLOCKFROST_PREPROD_KEY=preprod... (or VITE_KOIOS_PREPROD_TOKEN=...)
 npm install
+npm run dev
+```
+
+*(Or inline in a single command without editing a file:)*
+
+```bash
+VITE_BLOCKFROST_PREPROD_KEY=preprod_YOUR_KEY npm run dev
+```
+
+Open **http://localhost:5173** with **Lace Wallet** switched to **Preprod**. *(If no provider key is supplied, the UI gracefully degrades to a clearly-labelled **Local Testnet Emulator / Dry-Run** mode so judges can also inspect the full flow offline.)*
+
+Optional terminal for persistent REST order & HMAC-SHA256 webhook gateway (`http://localhost:8787`):
+
+```bash
+npm run start:gateway
+```
+
+### B. Build & Run All 82 Automated Tests
+
+```bash
+# 1. Cardano DevX `just` pipeline (on-chain Aiken + off-chain MeshJS/ContractsLibrary + Yaci devnet)
+just build
+just test
+
+# 2. Full monorepo TypeScript & Plutus V3 UPLC test suites (61 Vitest + 21 Aiken = 82 tests)
 npm run build
+npm run typecheck
 npm test
 ```
 
-### B. Compile & Test On-Chain Aiken Validators (`ContractsLibrary` + Plutus V3)
+---
 
-With [Aiken v1.1.24](https://aiken-lang.org) (and optionally [`just`](https://just.systems)):
+## 5. Business Model & How FARGO Makes Money
 
-```bash
-cd on-chain && aiken check && aiken build
-# or from root with just:
-just build
-just test
-```
-
-### C. Launch the Interactive Storefront & FARGO Gateway
-
-```bash
-# Optional: copy .env.example -> .env.local (or set VITE_BLOCKFROST_PREPROD_KEY) for live Cardano Preprod + Lace Wallet.
-# Without a Blockfrost key, the UI runs seamlessly in clearly-labelled Local Testnet Emulator / Dry-Run mode.
-
-npm run start:gateway   # Terminal 1 — FARGO REST & Webhook Gateway on http://localhost:8787
-npm run dev             # Terminal 2 — Storefront & Escrow UI on http://localhost:5173
-```
+Full unit economics and 3-year projections are detailed in [`docs/FARGO_Cardano_Pitch_Deck.pdf`](./docs/FARGO_Cardano_Pitch_Deck.pdf):
+1. **0.35% Escrow Settlement Fee:** Collected automatically in `USDrf` upon `ReleaseByBuyer` (85%+ cheaper than 2.9% card rails, 0% fee on buyer refunds).
+2. **RealFi `sUSDrf` Float Yield Share:** Opt-in B2B Net-30 escrows earn RealFi treasury yield, split 70% merchant/buyer and 30% FARGO protocol.
+3. **Merchant SaaS & Plugin Tier ($99–$499/mo):** Turnkey WooCommerce/Shopify plugins, signed ERP webhooks, and Midnight ZK compliance verification seats.
 
 ---
 
-## 4. `ContractsLibrary` Settings CLI Usage (`off-chain/`)
+## 6. Prior Work & Hackathon Scope Disclosure
 
-```bash
-cd off-chain
-npx tsx src/cli.ts status          # Inspect bundled Plutus V3 validators & Settings state
-npx tsx src/cli.ts settings-init   # Deploy ContractsLibrary Settings NFT (pause_protocol = false)
-npx tsx src/cli.ts pause           # Propose & apply emergency protocol pause
-npx tsx src/cli.ts unpause         # Resume escrow releases
-```
+In accordance with the Cardano DevX Hackathon originality rules:
+- **Pre-existing open-source work by our team:** The optional Midnight Compact zero-knowledge circuit module (`packages/contract/src/fargo.compact` and the standalone `MidnightLab.tsx` inspector tab) originates from our team's open-source [`fargo-midnight`](https://github.com/canmuratt-hub/fargo-midnight) prototype.
+- **Brand-new work built during the Cardano DevX Hackathon:**
+  - `on-chain/` Aiken Plutus V3 validators (`managed_escrow` with `contracts-library-aiken` Settings circuit breaker, `escrow`, `tusdrf_faucet`, and all 21 Aiken tests) + `spec/escrow.md`.
+  - `off-chain/` `@contracts-library/meshjs` + MeshJS v2 transaction builders (`FargoEscrowContract`, `ProtocolSettings`, CLI, real Plutus V3 UPLC evaluation tests, and Yaci DevKit integration suite).
+  - `packages/cardano/` Lace Wallet (CIP-30), Blockfrost & Koios Preprod backend, ledger emulator, and 20 tests.
+  - `packages/sdk/` Cardano escrow order state machine (`/v1/store/orders/*`), on-chain lock verification, and signed `fargo.escrow.*` webhooks.
+  - `apps/web/src/commerce/` Complete interactive e-commerce storefront, cart, 90s/24h escrow checkout, `+500 Test USDrf` faucet, and Buyer/Seller tracking panel.
 
 ## License
 

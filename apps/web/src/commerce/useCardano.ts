@@ -44,6 +44,9 @@ const EMPTY: WalletBalances = { lovelace: 0n, tusdrf: 0n };
 export function useCardano(): CardanoState & CardanoActions {
   const env = import.meta.env;
   const blockfrostKey = env.VITE_BLOCKFROST_PREPROD_KEY?.trim() || undefined;
+  const blockfrostUrl = env.VITE_BLOCKFROST_PREPROD_URL?.trim() || undefined;
+  const koiosToken = env.VITE_KOIOS_PREPROD_TOKEN?.trim() || undefined;
+  const koiosUrl = env.VITE_KOIOS_PREPROD_URL?.trim() || undefined;
   const [preferDryRun, setPreferDryRunState] = useState<boolean>(
     () => window.localStorage.getItem(MODE_KEY) === "dry-run",
   );
@@ -63,6 +66,9 @@ export function useCardano(): CardanoState & CardanoActions {
     setBalances(EMPTY);
     void createCardanoEscrowClient({
       blockfrostProjectId: blockfrostKey,
+      blockfrostUrl,
+      koiosApiToken: koiosToken,
+      koiosUrl,
       forceDryRun: preferDryRun,
       tusdrfPolicyId: env.VITE_TUSDRF_POLICY_ID || undefined,
       tusdrfAssetNameHex: env.VITE_TUSDRF_ASSET_NAME || undefined,
@@ -89,7 +95,15 @@ export function useCardano(): CardanoState & CardanoActions {
     return () => {
       cancelled = true;
     };
-  }, [blockfrostKey, preferDryRun, env.VITE_TUSDRF_POLICY_ID, env.VITE_TUSDRF_ASSET_NAME]);
+  }, [
+    blockfrostKey,
+    blockfrostUrl,
+    koiosToken,
+    koiosUrl,
+    preferDryRun,
+    env.VITE_TUSDRF_POLICY_ID,
+    env.VITE_TUSDRF_ASSET_NAME,
+  ]);
 
   useEffect(() => {
     // CIP-30 wallets inject window.cardano asynchronously
@@ -155,7 +169,7 @@ export function useCardano(): CardanoState & CardanoActions {
     ready: backend !== null,
     backend,
     fallbackReason,
-    liveAvailable: Boolean(blockfrostKey),
+    liveAvailable: Boolean(blockfrostKey || koiosToken),
     wallet,
     balances,
     laceDetected,
