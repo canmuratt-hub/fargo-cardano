@@ -34,9 +34,22 @@ All validators in [`on-chain/validators/`](./on-chain/validators) are compiled w
 | Validator / Asset | Role | Preprod Address / Policy ID / Script Hash |
 | :--- | :--- | :--- |
 | **`escrow.escrow.spend`** | Standalone Preprod Escrow Validator | **Preprod Address:** `addr_test1wq6ljnt73rl5smnm9rjmtq4napf6ydz2566atueluyp26uqz3n6ah`<br>**Script Hash:** `35f94d7e88ff486e7b28e5b582b3e853a2344aa6b5d5f33fe102ad70` |
-| **`escrow.managed_escrow.spend`** | `ContractsLibrary` Settings-Gated Escrow Validator *(parameterised by `(settings_policy, settings_token_name)`)* | **Unapplied Blueprint Hash:** `dffc0e94bf347f0116dcbd6517ba14a9de398a9dafbbec80da0da2e1`<br>*(Derived per Settings NFT deployment via `FargoEscrowContract.getScripts()`)* |
+| **`escrow.managed_escrow.spend`** | `ContractsLibrary` Settings-Gated Escrow Validator *(bound to [`off-chain/settings.json`](./off-chain/settings.json))* | **Deployed Preprod Address:** `addr_test1wpys37gx3y0kzzlc0mjh6hwkgxseal7sq6evx39pye4uppcwlj63w`<br>**Unapplied Blueprint Hash:** `dffc0e94bf347f0116dcbd6517ba14a9de398a9dafbbec80da0da2e1` |
 | **`tusdrf.tusdrf_faucet.mint`** | `tUSDrf` Testnet Demo Token Minting Policy (`<= 10,000 tUSDrf/tx`) | **Policy ID:** `0b7b24474e1166bc52dd6ed4b267cbfb53d84216ad5f94010a8091a6`<br>**Asset Name Hex:** `745553447266` (`"tUSDrf"`)<br>**Full Asset Unit:** `0b7b24474e1166bc52dd6ed4b267cbfb53d84216ad5f94010a8091a6745553447266` |
-| **`ContractsLibrary` Settings** | Precompiled `settingsTypedScript` from `@contracts-library/meshjs@0.2.0` | **Token Name Hex:** `73657474696e6773` (`"settings"`) — deployed via `npx tsx src/cli.ts settings-init` in `off-chain/` |
+| **`ContractsLibrary` Settings** | Deployed `settingsTypedScript` (`@contracts-library/meshjs@0.2.0`) | **Preprod Script Address:** `addr_test1wzuzuk7wslejwkr3wyr7qvg3zze8pav35q2fa45w4l8a5cgwyt5k0`<br>**Settings NFT Policy ID:** `b82e5bce87f32758717107e0311110b270f591a0149ed68eafcfda61`<br>**Token Name Hex:** `73657474696e6773` (`"settings"`) |
+
+### Live Cardano Preprod Deployment & On-Chain Transaction Proofs
+
+All 10 end-to-end flows below were executed and confirmed on **Cardano Preprod** (blocks `5516290` – `5516408`):
+
+| Flow | Verified Cardanoscan Preprod Transactions |
+| :--- | :--- |
+| **Lace Storefront (`tUSDrf` Mint → Lock → Release)** | [Mint 500 tUSDrf](https://preprod.cardanoscan.io/transaction/5d76d7db34500fcadad71bdb87ba6c6c7f210eca1d65d1b34860aac09145f50a) · [Lock in Escrow](https://preprod.cardanoscan.io/transaction/d8b3edc18a835f27b35abce1bc98213670a77c53e4e11d2536e0c1d655b34f34) · [Release to Seller](https://preprod.cardanoscan.io/transaction/711f2be00043c0c6acd481f7b1f778effa71bde6cd14e75151ed5d895533130f) |
+| **Lace Timeout Refund (`Lock → Deadline Expiry → Refund`)** | [Lock in Escrow](https://preprod.cardanoscan.io/transaction/6fa6acc2234e3968a8553b4e86bacd694d395b27ec3ad08389be015b0749a093) · [Refund After Deadline](https://preprod.cardanoscan.io/transaction/61480922ff753d93c060c290fff4ecf373c1c3f59584f989704b21086f1e024b) |
+| **`ContractsLibrary` Settings Deployment** | [Settings NFT Mint & Init](https://preprod.cardanoscan.io/transaction/e60da2ac06d9501238d04a7cba41cded8e7ccff9a222138022df9330a2a1077b) · [Deployment Config (`off-chain/settings.json`)](./off-chain/settings.json) |
+| **`ContractsLibrary` Managed Escrow (`Lock → Pause → Unpause → Release`)** | [Lock 2.5 tADA](https://preprod.cardanoscan.io/transaction/a8f81908bda8953d447cb8e36f86613cd7cb3a78d61e9e7dc6aea38cbd662d82) · [Apply Pause (`pause_protocol = true`)](https://preprod.cardanoscan.io/transaction/76139e1290118c466799831a08340d43bf014bd791e3cfcd83f330e2c236a6e4) · [Apply Unpause (`pause_protocol = false`)](https://preprod.cardanoscan.io/transaction/c0bb4ede49535b87a527789366676f76e92ccd70fed31e10e9985cc83f958da7) · [Release After Unpause](https://preprod.cardanoscan.io/transaction/5c6559e1d3f9fd6fe5fe26eac0d873ddd1087505ee20f2937aed0557fe413b80) |
+
+> *Note:* While `pause_protocol = true` was active on Preprod, attempting `ReleaseByBuyer` on `managed_escrow` was deterministically rejected by Plutus V3 evaluation before submission, keeping the escrow UTxO locked until unpaused.
 
 ---
 
