@@ -23,8 +23,30 @@ import { UI_TEXT } from "./ui/uiCopy";
 
 type Section = "shop" | "escrow" | "lab";
 
+const LOCALE_KEY = "fargo.locale";
+
+/** Saved choice first, then the browser language; storage may be blocked (private mode). */
+function initialLocale(): Locale {
+  try {
+    const saved = window.localStorage.getItem(LOCALE_KEY);
+    if (saved === "en" || saved === "tr") return saved;
+  } catch {
+    // ignore: fall back to the browser language
+  }
+  return navigator.language?.toLowerCase().startsWith("tr") ? "tr" : "en";
+}
+
 export function App() {
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>(initialLocale);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    try {
+      window.localStorage.setItem(LOCALE_KEY, locale);
+    } catch {
+      // ignore: the choice just won't survive a reload
+    }
+  }, [locale]);
   const c = COMMERCE_COPY[locale];
   const ui = UI_TEXT[locale];
   const [section, setSection] = useState<Section>("shop");
@@ -157,7 +179,7 @@ export function App() {
             </div>
           </motion.div>
         ) : (
-          <div className="mode-banner loading" aria-busy="true">
+          <div className={`mode-banner loading is-${locale}`} aria-busy="true">
             <div className="mode-banner-main">
               <span className="pulse-dot" />
               <span className="mode-body">{ui.initializing}</span>

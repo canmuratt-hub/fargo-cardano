@@ -302,7 +302,7 @@ export function Storefront({
           <h2 className="section-title">{c.shopTitle}</h2>
           <p className="section-sub">{c.shopSubtitle}</p>
         </div>
-        <button type="button" className="cart-trigger" onClick={openCart} aria-label={`${c.cartTitle} (${lineCount})`}>
+        <button type="button" className="cart-trigger" onClick={openCart}>
           <ShoppingCart size={17} />
           <span className="cart-trigger-label">{ui.cartButton}</span>
           <motion.span key={lineCount} className="cart-count" initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={SPRING}>

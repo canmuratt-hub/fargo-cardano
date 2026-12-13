@@ -249,8 +249,16 @@
 }
 
 .mode-banner.loading {
+  /* Reserve roughly the height the resolved Dry-Run banner wraps to, so the
+     hero does not jump when the backend finishes loading. Measured: EN 74px
+     at >=1280px up to 137px at 390px; TR fits one row (44px) on wide screens. */
+  min-height: clamp(74px, calc(160px - 6vw), 140px);
   border-color: var(--line);
   background: rgba(255, 255, 255, 0.025);
+}
+
+.mode-banner.loading.is-tr {
+  min-height: clamp(44px, calc(185px - 11vw), 140px);
 }
 
 .mode-banner-main {
@@ -2594,9 +2602,18 @@
     padding: 10px 14px 32px;
   }
 
-  .topbar .brand-tagline,
-  .cart-trigger-label {
+  .topbar .brand-tagline {
     display: none;
+  }
+
+  /* Visually hidden but still read, so the button keeps its "Cart" name. */
+  .cart-trigger-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .topbar-right {
