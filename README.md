@@ -14,6 +14,21 @@ Built for the **Cardano DevX Hackathon 2026** (`alwaystrue` × Input Output). Sc
 
 ---
 
+<div align="center">
+  <a href="https://canmuratt-hub.github.io/fargo-midnight/trailer.html" title="Watch the Full 1080p60 FARGO Launch Film with Stereo Audio">
+    <img src="./docs/media/fargo-promo-preview.gif" alt="FARGO — Delivery-Confirmed Stablecoin Escrow & Midnight ZK Launch Film" width="100%" />
+  </a>
+  <br />
+  <p>
+    <a href="https://canmuratt-hub.github.io/fargo-midnight/trailer.html"><img src="https://img.shields.io/badge/%E2%96%B6_Watch_1080p60_Film_(With_Sound)-Screening_Room-2537ff?style=for-the-badge" alt="Watch 1080p60 Film With Sound" /></a>
+    <a href="./docs/media/fargo-promo.mp4"><img src="https://img.shields.io/badge/%E2%AC%87_Download_MP4-1080p_60fps-121211?style=for-the-badge" alt="Download 1080p60 MP4" /></a>
+    <a href="https://canmuratt-hub.github.io/fargo-midnight/"><img src="https://img.shields.io/badge/%E2%9A%A1_Interactive_Storefront-Live_Demo-0b8550?style=for-the-badge" alt="Interactive Storefront Demo" /></a>
+  </p>
+  <sub><b>Official 30s Launch Film (“Bill of Lading” Edition)</b> · Auto-playing preview above — click the film or badge to open the <b>1080p 60fps Screening Room with original stereo score & chapter controls</b>.</sub>
+</div>
+
+---
+
 ## 1. Project Overview
 
 Online commerce and cross-border B2B trade face two simultaneous trust failures:
