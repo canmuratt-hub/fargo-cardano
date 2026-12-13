@@ -14,6 +14,7 @@
   "scripts": {
     "build:libs": "npm --workspace fargo-cardano-off-chain run build && npm --workspace @fargo/contract run build && npm --workspace @fargo/cardano run build",
     "build": "npm run build:libs && npm --workspace @fargo/sdk run build && npm --workspace @fargo/web run build",
+    "pretypecheck": "npm run build:libs && npm --workspace @fargo/sdk run build",
     "typecheck": "npm --workspace fargo-cardano-off-chain run typecheck && npm --workspace @fargo/contract run typecheck && npm --workspace @fargo/cardano run typecheck && npm --workspace @fargo/sdk run typecheck && npm --workspace @fargo/web run typecheck",
     "pretest": "npm run build:libs",
     "test": "npm --workspace fargo-cardano-off-chain run test && npm --workspace @fargo/contract run test && npm --workspace @fargo/cardano run test && npm --workspace @fargo/sdk run test",
