@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  ESCROW_DEADLINE_MS,
   type LockVerification,
   TUSDRF_ASSET_NAME_HEX,
+  cardanoscanAddressUrl,
   cardanoscanTxUrl,
   computeDeadline,
   formatUnits,
@@ -12,21 +14,32 @@ import {
   utf8ToHex,
 } from "@fargo/cardano";
 import type { ChainVerificationStatus, StoreOrder } from "@fargo/sdk";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import {
+  ArrowRight,
+  Braces,
+  Check,
   CircleCheck,
   ExternalLink,
   EyeOff,
+  FileText,
+  Link2,
   LoaderCircle,
   Lock,
   PackageCheck,
   RefreshCw,
   ShieldCheck,
+  ShoppingBag,
   Timer,
   Truck,
   Undo2,
+  Wallet,
+  Webhook,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Locale } from "../i18n";
+import { CodeCard, CountdownRing, SPRING, Segmented, Skeleton } from "../ui/primitives";
+import type { UiCopy } from "../ui/uiCopy";
 import { findProduct } from "./catalog";
 import { type CommerceCopy, fmt } from "./copy";
 import type { OrderApi, SignedEvent } from "./orderApi";
@@ -37,6 +50,7 @@ type Role = "buyer" | "seller";
 interface EscrowPanelProps {
   readonly locale: Locale;
   readonly c: CommerceCopy;
+  readonly ui: UiCopy;
   readonly cardano: CardanoState & CardanoActions;
   readonly api: OrderApi | null;
   readonly orders: readonly StoreOrder[];
@@ -45,6 +59,7 @@ interface EscrowPanelProps {
   readonly onMutated: (order: StoreOrder, webhook?: SignedEvent) => void;
   readonly onRefresh: () => void;
   readonly webhooks: Readonly<Record<string, SignedEvent>>;
+  readonly onGoShop?: () => void;
 }
 
 function useNow(intervalMs = 1000): number {
@@ -92,9 +107,44 @@ function formatCountdown(ms: number): string {
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}:${String(sec).padStart(2, "0")}`;
 }
 
+type StepState = "done" | "active" | "todo" | "skipped" | "refunded";
+
+const STEP_ICON: Record<string, ReactNode> = {
+  draft: <FileText size={15} />,
+  locked: <Lock size={15} />,
+  shipped: <Truck size={15} />,
+  final: <PackageCheck size={15} />,
+};
+
+function EscrowSkeleton() {
+  return (
+    <main className="escrow" aria-busy="true">
+      <aside className="card order-list">
+        <Skeleton width="60%" height={12} />
+        <Skeleton width="90%" height={10} />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} width="100%" height={58} />
+        ))}
+      </aside>
+      <section className="order-detail">
+        <div className="card">
+          <Skeleton width="40%" height={20} />
+          <div style={{ height: 18 }} />
+          <Skeleton width="100%" height={70} />
+        </div>
+        <div className="action-grid">
+          <Skeleton width="100%" height={150} />
+          <Skeleton width="100%" height={150} />
+        </div>
+      </section>
+    </main>
+  );
+}
+
 export function EscrowPanel({
   locale,
   c,
+  ui,
   cardano,
   api,
   orders,
@@ -103,6 +153,7 @@ export function EscrowPanel({
   onMutated,
   onRefresh,
   webhooks,
+  onGoShop,
 }: EscrowPanelProps) {
   const [role, setRole] = useState<Role>("buyer");
   const [action, setAction] = useState<string | null>(null);
@@ -125,11 +176,21 @@ export function EscrowPanel({
     }
   }
 
+  if (!api) return <EscrowSkeleton />;
+
   if (orders.length === 0 || !order) {
     return (
       <main className="escrow-empty card">
-        <PackageCheck size={28} />
+        <div className="empty-orb" aria-hidden="true">
+          <PackageCheck size={30} strokeWidth={1.5} />
+        </div>
+        <h3>{c.epTitle}</h3>
         <p>{c.epEmpty}</p>
+        {onGoShop && (
+          <button type="button" className="btn-primary" onClick={onGoShop}>
+            <ShoppingBag size={15} /> {ui.emptyCta} <ArrowRight size={15} />
+          </button>
+        )}
       </main>
     );
   }
@@ -205,7 +266,7 @@ export function EscrowPanel({
     onMutated(res.order, res.webhook);
   }
 
-  const steps: { key: string; label: string; state: "done" | "active" | "todo" | "skipped" | "refunded"; tx?: string; sub?: string }[] = [
+  const steps: { key: string; label: string; state: StepState; tx?: string; sub?: string }[] = [
     { key: "draft", label: c.stDraft, state: "done", sub: new Date(order.createdAt).toLocaleTimeString(locale) },
     {
       key: "locked",
@@ -228,6 +289,7 @@ export function EscrowPanel({
       sub: order.settlement ? verificationLabel(c, order.settlement.verification) : undefined,
     },
   ];
+  const stepperTone = order.status === "refunded" ? "amber" : order.status === "released" ? "emerald" : "sapphire";
 
   const buyerActive = role === "buyer";
   const sellerActive = role === "seller";
@@ -250,97 +312,161 @@ export function EscrowPanel({
     datum = null;
   }
 
+  const windowMs = ESCROW_DEADLINE_MS[order.deadlineMode];
+  const remainingShare = (refundAt - now) / windowMs;
+  const scriptAddress = order.lock?.scriptAddress ?? backend?.scriptAddress;
+  const proofsText = JSON.stringify(
+    {
+      orderId: order.id,
+      network: order.network,
+      scriptAddress: scriptAddress ?? null,
+      lockTx: order.lock?.txHash ?? null,
+      settlementTx: order.settlement?.txHash ?? null,
+    },
+    null,
+    2,
+  );
+
   return (
-    <main className="escrow-layout">
-      <aside className="order-list card">
-        <div className="card-head">
+    <main className="escrow">
+      <aside className="card order-list">
+        <div className="order-list-head">
           <div>
-            <div className="eyebrow">{c.epTitle}</div>
-            <div className="card-desc">{c.epDesc}</div>
+            <span className="eyebrow">
+              {ui.ordersHeading} · {orders.length}
+            </span>
+            <h2 className="card-title">{c.epTitle}</h2>
           </div>
-          <button type="button" className="icon-btn" aria-label={c.refresh} onClick={onRefresh}>
+          <button type="button" className="icon-btn" aria-label={c.refresh} title={c.refresh} onClick={onRefresh}>
             <RefreshCw size={14} />
           </button>
         </div>
-        <ul className="order-items">
-          {orders.map((o) => (
-            <li key={o.id}>
-              <button type="button" className={`order-item ${o.id === order.id ? "active" : ""}`} onClick={() => onSelect(o.id)}>
-                <div className="order-item-top">
-                  <strong className="mono">{o.id}</strong>
-                  <span className={`tag ${statusTag(o.status)}`}>{statusLabel(c, o.status)}</span>
-                </div>
-                <div className="order-item-meta">
-                  <span>{formatUnits(BigInt(o.amount))} tUSDrf</span>
-                  <span>{o.network === "dry-run" ? "dry-run" : "preprod"}</span>
-                  {o.zk && (
-                    <span className="zk-chip">
-                      <EyeOff size={11} /> ZK
-                    </span>
-                  )}
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <p className="card-desc">{c.epDesc}</p>
+        <LayoutGroup id="orders">
+          <ul className="order-items">
+            <AnimatePresence initial={false}>
+              {orders.map((o) => (
+                <motion.li key={o.id} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={SPRING}>
+                  <button type="button" className={`order-item ${o.id === order.id ? "active" : ""}`} onClick={() => onSelect(o.id)}>
+                    {o.id === order.id && <motion.span layoutId="order-active" className="order-active-glow" transition={SPRING} />}
+                    <div className="order-item-top">
+                      <strong className="mono">{o.id}</strong>
+                      <span className={`tag ${statusTag(o.status)}`}>{statusLabel(c, o.status)}</span>
+                    </div>
+                    <div className="order-item-meta">
+                      <span className="mono">{formatUnits(BigInt(o.amount))} tUSDrf</span>
+                      <span className={`net-mini ${o.network === "preprod" ? "live" : ""}`}>{o.network === "dry-run" ? "dry-run" : "preprod"}</span>
+                      {o.zk && (
+                        <span className="zk-chip">
+                          <EyeOff size={11} /> ZK
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </LayoutGroup>
       </aside>
 
       <section className="order-detail">
-        <div className="card">
-          <div className="card-head">
-            <div>
-              <div className="eyebrow">{order.network === "preprod" ? "Cardano Preprod" : c.modeDryTitle}</div>
-              <div className="card-title order-title">
-                {order.id}
-                <span className="order-amount">{formatUnits(BigInt(order.amount))} tUSDrf</span>
+        <div className="card detail-head">
+          <div className="detail-top">
+            <div className="detail-id">
+              <span className={`eyebrow ${order.network === "preprod" ? "is-live" : ""}`}>
+                {order.network === "preprod" ? "Cardano Preprod" : c.modeDryTitle}
+              </span>
+              <div className="order-title">
+                <span className="mono">{order.id}</span>
+                <span className="order-amount mono">{formatUnits(BigInt(order.amount))} tUSDrf</span>
               </div>
-              <div className="card-desc">
-                {order.items.map((i) => `${i.quantity} × ${findProduct(i.sku)?.[locale].name ?? i.name}`).join(" · ")}
-              </div>
+              <p className="card-desc">{order.items.map((i) => `${i.quantity} × ${findProduct(i.sku)?.[locale].name ?? i.name}`).join(" · ")}</p>
             </div>
-            <div className="role-switch" role="group" aria-label={c.roleLabel}>
+            <div className="role-switch">
               <span className="scenario-label">{c.roleLabel}</span>
-              <button type="button" className={`lang-btn ${role === "buyer" ? "active" : ""}`} onClick={() => setRole("buyer")}>
-                {c.roleBuyer}
-              </button>
-              <button type="button" className={`lang-btn ${role === "seller" ? "active" : ""}`} onClick={() => setRole("seller")}>
-                {c.roleSeller}
-              </button>
+              <Segmented
+                id="role"
+                ariaLabel={c.roleLabel}
+                value={role}
+                onChange={setRole}
+                options={[
+                  { value: "buyer", label: c.roleBuyer, icon: <Wallet size={13} /> },
+                  { value: "seller", label: c.roleSeller, icon: <Truck size={13} /> },
+                ]}
+              />
             </div>
           </div>
 
-          <ol className="escrow-stepper">
-            {steps.map((s) => (
-              <li key={s.key} className={`escrow-step ${s.state}`}>
-                <span className="escrow-step-dot">
-                  {s.state === "done" ? <CircleCheck size={16} /> : s.state === "refunded" ? <Undo2 size={15} /> : <span />}
-                </span>
-                <span className="escrow-step-label">{s.label}</span>
-                {s.sub && <span className="escrow-step-sub">{s.sub}</span>}
-                <TxLink c={c} order={order} txHash={s.tx} />
-              </li>
-            ))}
+          <ol className={`stepper tone-${stepperTone}`}>
+            {steps.map((s, i) => {
+              const next = steps[i + 1];
+              const segFilled = next !== undefined && (s.state === "done" || s.state === "refunded") && next.state !== "todo";
+              return (
+                <li key={s.key} className={`step is-${s.state}`}>
+                  {next && (
+                    <span className="step-seg" aria-hidden="true">
+                      <i className={segFilled ? "filled" : ""} />
+                    </span>
+                  )}
+                  <motion.span
+                    className="step-dot"
+                    initial={false}
+                    animate={{ scale: s.state === "active" ? 1.06 : 1 }}
+                    transition={SPRING}
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={s.state}
+                        className="step-dot-icon"
+                        initial={{ scale: 0.4, opacity: 0, rotate: -40 }}
+                        animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                        exit={{ scale: 0.4, opacity: 0 }}
+                        transition={SPRING}
+                      >
+                        {s.state === "done" ? <Check size={15} strokeWidth={2.6} /> : s.state === "refunded" ? <Undo2 size={15} /> : STEP_ICON[s.key]}
+                      </motion.span>
+                    </AnimatePresence>
+                  </motion.span>
+                  <div className="step-text">
+                    <span className="step-label">{s.label}</span>
+                    {s.sub && <span className="step-sub">{s.sub}</span>}
+                    <TxLink c={c} order={order} txHash={s.tx} />
+                  </div>
+                </li>
+              );
+            })}
           </ol>
 
-          {order.zk && (
-            <div className="zk-sealed">
-              <EyeOff size={14} /> {c.zkSealed}: <span className="mono">{order.zk.commitmentHex.slice(0, 18)}…</span>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {order.zk && (
+              <motion.div key="zk" className="zk-sealed" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+                <EyeOff size={14} /> {c.zkSealed}: <span className="mono">{order.zk.commitmentHex.slice(0, 18)}…</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
           {modeMismatch && (
-            <div className="result-banner err">
-              {fmt(c.modeMismatch, { network: order.network === "preprod" ? "Cardano Preprod" : "Dry-Run" })}
-            </div>
+            <div className="result-banner err">{fmt(c.modeMismatch, { network: order.network === "preprod" ? "Cardano Preprod" : "Dry-Run" })}</div>
           )}
           {(actionError || cardano.error) && <div className="result-banner err">{actionError ?? cardano.error}</div>}
         </div>
 
         <div className="action-grid">
-          <div className={`card action-card ${buyerActive ? "" : "dimmed"}`}>
-            <div className="eyebrow">{c.buyerCard}</div>
+          <div className={`card action-card ${buyerActive ? "is-active" : "dimmed"}`}>
+            <div className="action-head">
+              <span className="action-icon buyer">
+                <Wallet size={15} />
+              </span>
+              <span className="eyebrow">{c.buyerCard}</span>
+            </div>
             {!buyerActive && <p className="fine-print">{fmt(c.roleHint, { role: c.roleBuyer })}</p>}
             {order.status === "draft" && (
-              <button type="button" className="btn-crimson" disabled={!buyerActive || disabledAll || !isBuyerWallet} onClick={() => void act("lock", lockDraft)}>
+              <button
+                type="button"
+                className="btn-primary wide"
+                disabled={!buyerActive || disabledAll || !isBuyerWallet}
+                onClick={() => void act("lock", lockDraft)}
+              >
                 {action === "lock" ? <LoaderCircle size={15} className="spin" /> : <Lock size={15} />} {c.actLock}
               </button>
             )}
@@ -348,61 +474,85 @@ export function EscrowPanel({
               <>
                 <button
                   type="button"
-                  className="btn-crimson"
+                  className="btn-emerald wide"
                   disabled={!buyerActive || disabledAll || order.status !== "shipped" || !isBuyerWallet}
                   onClick={() => void act("release", release)}
                 >
                   {action === "release" ? <LoaderCircle size={15} className="spin" /> : <PackageCheck size={15} />} {c.actConfirm}
                 </button>
                 <div className={`countdown ${refundOpen ? "open" : ""}`}>
-                  <Timer size={14} />
-                  {refundOpen ? c.refundReady : `${c.refundIn} ${formatCountdown(refundAt - now)}`}
+                  <CountdownRing remaining={remainingShare} open={refundOpen} label={formatCountdown(refundAt - now)} />
+                  <div className="countdown-text">
+                    <span className="countdown-k">
+                      <Timer size={12} /> {ui.refundWindow} · {order.deadlineMode === "jury-90s" ? ui.fast : ui.slow}
+                    </span>
+                    <strong>{refundOpen ? c.refundReady : `${c.refundIn} ${formatCountdown(refundAt - now)}`}</strong>
+                    <span className="countdown-bar" aria-hidden="true">
+                      <i style={{ transform: `scaleX(${refundOpen ? 1 : Math.min(1, Math.max(0, 1 - remainingShare))})` }} />
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
-                  className="btn-outline wide"
+                  className="btn-ghost wide"
                   disabled={!buyerActive || disabledAll || !refundOpen || !isBuyerWallet}
                   onClick={() => void act("refund", refund)}
                 >
-                  {action === "refund" ? <LoaderCircle size={13} className="spin" /> : <Undo2 size={13} />} {c.actRefund}
+                  {action === "refund" ? <LoaderCircle size={14} className="spin" /> : <Undo2 size={14} />} {c.actRefund}
                 </button>
                 {order.status === "locked" && <p className="fine-print">{c.waitingShip}</p>}
               </>
             )}
-            {order.status === "released" && <p className="done-note">{c.doneReleased}</p>}
-            {order.status === "refunded" && <p className="done-note">{c.doneRefunded}</p>}
+            {order.status === "released" && (
+              <p className="done-note ok">
+                <CircleCheck size={15} /> {c.doneReleased}
+              </p>
+            )}
+            {order.status === "refunded" && (
+              <p className="done-note warn">
+                <Undo2 size={15} /> {c.doneRefunded}
+              </p>
+            )}
           </div>
 
-          <div className={`card action-card ${sellerActive ? "" : "dimmed"}`}>
-            <div className="eyebrow">{c.sellerCard}</div>
+          <div className={`card action-card ${sellerActive ? "is-active" : "dimmed"}`}>
+            <div className="action-head">
+              <span className="action-icon seller">
+                <Truck size={15} />
+              </span>
+              <span className="eyebrow">{c.sellerCard}</span>
+            </div>
             {!sellerActive && <p className="fine-print">{fmt(c.roleHint, { role: c.roleSeller })}</p>}
             {order.lock && !final && (
               <>
-                <button
-                  type="button"
-                  className="btn-outline wide"
-                  disabled={!sellerActive || disabledAll}
-                  onClick={() => void act("verify", verifyLock)}
-                >
-                  {action === "verify" ? <LoaderCircle size={13} className="spin" /> : <ShieldCheck size={13} />} {c.actVerify}
+                <button type="button" className="btn-ghost wide" disabled={!sellerActive || disabledAll} onClick={() => void act("verify", verifyLock)}>
+                  {action === "verify" ? <LoaderCircle size={14} className="spin" /> : <ShieldCheck size={14} />} {c.actVerify}
                 </button>
-                {check && (
-                  <div className={`verify-result ${check.verified ? "ok" : "err"}`}>
-                    {check.verified ? (
-                      <>
-                        <CircleCheck size={14} /> {c.verifiedOk} · {formatUnits(check.lockedAmount ?? 0n)} tUSDrf
-                      </>
-                    ) : (
-                      <>
-                        {check.status} {check.reason ? `· ${check.reason}` : ""}
-                      </>
-                    )}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {check && (
+                    <motion.div
+                      key={`${check.verified}`}
+                      className={`verify-result ${check.verified ? "ok" : "err"}`}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                    >
+                      {check.verified ? (
+                        <>
+                          <CircleCheck size={14} /> {c.verifiedOk} · {formatUnits(check.lockedAmount ?? 0n)} tUSDrf
+                        </>
+                      ) : (
+                        <>
+                          {check.status} {check.reason ? `· ${check.reason}` : ""}
+                        </>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
                 {order.status === "locked" && (
                   <button
                     type="button"
-                    className="btn-crimson"
+                    className="btn-primary wide"
                     disabled={!sellerActive || disabledAll || !check?.verified}
                     onClick={() => void act("ship", ship)}
                   >
@@ -413,13 +563,76 @@ export function EscrowPanel({
               </>
             )}
             {order.status === "draft" && <p className="fine-print">{c.stDraft}</p>}
-            {final && <p className="done-note">{order.status === "released" ? c.doneReleased : c.doneRefunded}</p>}
+            {final && (
+              <p className={`done-note ${order.status === "released" ? "ok" : "warn"}`}>
+                {order.status === "released" ? <CircleCheck size={15} /> : <Undo2 size={15} />}
+                {order.status === "released" ? c.doneReleased : c.doneRefunded}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="detail-grid">
-          <div className="card">
-            <div className="eyebrow">{c.datumTitle}</div>
+        <CodeCard
+          className="proofs-card"
+          title={ui.chainProofs}
+          icon={<Link2 size={13} />}
+          copyText={proofsText}
+          copyLabel={ui.copy}
+          copiedLabel={ui.copied}
+          meta={
+            order.lock ? (
+              <span className={`tag ${order.lock.verification === "on-chain" ? "tag-settled" : "tag-witness"}`}>
+                {verificationLabel(c, order.lock.verification)}
+              </span>
+            ) : undefined
+          }
+        >
+          <dl className="proof-rows">
+            <div className="proof-row">
+              <dt>{ui.scriptAddr}</dt>
+              <dd className="mono">
+                {scriptAddress ? (
+                  order.network === "preprod" ? (
+                    <a className="tx-link" href={cardanoscanAddressUrl(scriptAddress)} target="_blank" rel="noreferrer noopener">
+                      {shortAddress(scriptAddress, 16, 8)} <ExternalLink size={11} /> {c.cardanoscan}
+                    </a>
+                  ) : (
+                    <span className="tx-link dry">{shortAddress(scriptAddress, 16, 8)}</span>
+                  )
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
+            <div className="proof-row">
+              <dt>{ui.lockTx}</dt>
+              <dd className="mono">{order.lock ? <TxLink c={c} order={order} txHash={order.lock.txHash} /> : <span className="muted">{ui.noTxYet}</span>}</dd>
+            </div>
+            <div className="proof-row">
+              <dt>{ui.settleTx}</dt>
+              <dd className="mono">
+                {order.settlement ? <TxLink c={c} order={order} txHash={order.settlement.txHash} /> : <span className="muted">{ui.noTxYet}</span>}
+              </dd>
+            </div>
+            <div className="proof-row">
+              <dt>{c.buyer}</dt>
+              <dd className="mono">{shortAddress(order.buyerAddress)}</dd>
+            </div>
+            <div className="proof-row">
+              <dt>{c.seller}</dt>
+              <dd className="mono">{shortAddress(order.sellerAddress)}</dd>
+            </div>
+          </dl>
+        </CodeCard>
+
+        <div className="code-grid">
+          <CodeCard
+            title={c.datumTitle}
+            icon={<Braces size={13} />}
+            copyText={datum ? JSON.stringify(datum, null, 2) : undefined}
+            copyLabel={ui.copy}
+            copiedLabel={ui.copied}
+          >
             {datum ? (
               <dl className="datum-table">
                 {Object.entries(datum).map(([k, v]) => (
@@ -432,26 +645,26 @@ export function EscrowPanel({
             ) : (
               <p className="fine-print">—</p>
             )}
-            <div className="kv-line">
-              <span>{c.buyer}</span>
-              <span className="mono">{shortAddress(order.buyerAddress)}</span>
-            </div>
-            <div className="kv-line">
-              <span>{c.seller}</span>
-              <span className="mono">{shortAddress(order.sellerAddress)}</span>
-            </div>
-          </div>
-          <div className="card">
-            <div className="eyebrow">{c.webhookTitle}</div>
+          </CodeCard>
+          <CodeCard
+            title={c.webhookTitle}
+            icon={<Webhook size={13} />}
+            meta={<span className="tag tag-witness mono">HMAC-SHA256</span>}
+            copyText={webhook ? `x-fargo-signature: ${webhook.signatureHeader}\n\n${JSON.stringify(webhook.payload, null, 2)}` : undefined}
+            copyLabel={ui.copy}
+            copiedLabel={ui.copied}
+          >
             {webhook ? (
               <>
-                <div className="mono webhook-sig">x-fargo-signature: {webhook.signatureHeader.slice(0, 30)}…</div>
+                <div className="mono webhook-sig">
+                  <span className="webhook-sig-k">x-fargo-signature:</span> {webhook.signatureHeader}
+                </div>
                 <pre className="code-surface webhook-json">{JSON.stringify(webhook.payload, null, 2)}</pre>
               </>
             ) : (
               <p className="fine-print">—</p>
             )}
-          </div>
+          </CodeCard>
         </div>
       </section>
     </main>

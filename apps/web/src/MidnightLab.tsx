@@ -29,8 +29,10 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { type Locale, UI_COPY } from "./i18n";
+import { AnimatedNumber, SPRING } from "./ui/primitives";
 
 type ActiveTab = "storefront" | "checkout" | "policies" | "sdk";
 type SdkPlatform = "shopify" | "woocommerce" | "erp-rest";
@@ -506,23 +508,30 @@ export function MidnightLab({ client, locale, onResetClient }: MidnightLabProps)
       <section className="metrics-strip">
         <div className="metric-cell">
           <div className="metric-label">{t.metricMerchantsLabel}</div>
-          <div className="metric-value">{ledgerView.totalMerchants}</div>
+          <div className="metric-value">
+            <AnimatedNumber value={ledgerView.totalMerchants} />
+          </div>
           <div className="metric-sub">{t.metricMerchantsSub}</div>
         </div>
         <div className="metric-cell">
           <div className="metric-label">{t.metricVerifiedLabel}</div>
-          <div className="metric-value">{ledgerView.totalVerifiedOrders}</div>
+          <div className="metric-value">
+            <AnimatedNumber value={ledgerView.totalVerifiedOrders} />
+          </div>
           <div className="metric-sub">{t.metricVerifiedSub}</div>
         </div>
         <div className="metric-cell">
           <div className="metric-label">{t.metricSettledLabel}</div>
-          <div className="metric-value">{ledgerView.totalSettledOrders}</div>
+          <div className="metric-value">
+            <AnimatedNumber value={ledgerView.totalSettledOrders} />
+          </div>
           <div className="metric-sub">{t.metricSettledSub}</div>
         </div>
         <div className="metric-cell">
           <div className="metric-label">{t.metricNullifiersLabel}</div>
           <div className="metric-value">
-            {ledgerView.totalCredentialsIssued} / {ledgerView.activeNullifierCount}
+            <AnimatedNumber value={ledgerView.totalCredentialsIssued} /> /{" "}
+            <AnimatedNumber value={ledgerView.activeNullifierCount} />
           </div>
           <div className="metric-sub">
             {t.metricNullifiersSubPrefix} {shortHex(ledgerView.contractAddress)}
@@ -538,28 +547,40 @@ export function MidnightLab({ client, locale, onResetClient }: MidnightLabProps)
             className={`nav-tab ${activeTab === "storefront" ? "active" : ""}`}
             onClick={() => setActiveTab("storefront")}
           >
-            <ShoppingBag size={15} /> {t.tabStorefront}
+            {activeTab === "storefront" && <motion.span layoutId="lab-tab-pill" className="nav-tab-pill" transition={SPRING} />}
+            <span className="nav-tab-inner">
+              <ShoppingBag size={15} /> {t.tabStorefront}
+            </span>
           </button>
           <button
             type="button"
             className={`nav-tab ${activeTab === "checkout" ? "active" : ""}`}
             onClick={() => setActiveTab("checkout")}
           >
-            <ShieldCheck size={15} /> {t.tabCheckout}
+            {activeTab === "checkout" && <motion.span layoutId="lab-tab-pill" className="nav-tab-pill" transition={SPRING} />}
+            <span className="nav-tab-inner">
+              <ShieldCheck size={15} /> {t.tabCheckout}
+            </span>
           </button>
           <button
             type="button"
             className={`nav-tab ${activeTab === "policies" ? "active" : ""}`}
             onClick={() => setActiveTab("policies")}
           >
-            <SlidersHorizontal size={15} /> {t.tabPolicies}
+            {activeTab === "policies" && <motion.span layoutId="lab-tab-pill" className="nav-tab-pill" transition={SPRING} />}
+            <span className="nav-tab-inner">
+              <SlidersHorizontal size={15} /> {t.tabPolicies}
+            </span>
           </button>
           <button
             type="button"
             className={`nav-tab ${activeTab === "sdk" ? "active" : ""}`}
             onClick={() => setActiveTab("sdk")}
           >
-            <Code2 size={15} /> {t.tabSdk}
+            {activeTab === "sdk" && <motion.span layoutId="lab-tab-pill" className="nav-tab-pill" transition={SPRING} />}
+            <span className="nav-tab-inner">
+              <Code2 size={15} /> {t.tabSdk}
+            </span>
           </button>
         </nav>
 
@@ -758,7 +779,7 @@ export function MidnightLab({ client, locale, onResetClient }: MidnightLabProps)
                     : t.defaultSampleTerms}
                 </div>
               </div>
-              <Building2 size={20} color="#9e2323" />
+              <Building2 size={20} className="invoice-icon" />
             </div>
 
             <form onSubmit={handleVerifyOrder}>
@@ -997,8 +1018,10 @@ export function MidnightLab({ client, locale, onResetClient }: MidnightLabProps)
 
             {/* Side-by-Side State Separation */}
             <div className="ledger-matrix">
-              <div className="matrix-box">
-                <h4>{t.privateBoxTitle}</h4>
+              <div className="matrix-box private">
+                <h4>
+                  <Lock size={13} /> {t.privateBoxTitle}
+                </h4>
                 <div className="kv-line">
                   <span>{t.rowBirthdate}</span>
                   <span className="masked-pill">{t.redactedWord}</span>
@@ -1017,8 +1040,10 @@ export function MidnightLab({ client, locale, onResetClient }: MidnightLabProps)
                 </div>
               </div>
 
-              <div className="matrix-box">
-                <h4>{t.publicBoxTitle}</h4>
+              <div className="matrix-box public">
+                <h4>
+                  <ShieldCheck size={13} /> {t.publicBoxTitle}
+                </h4>
                 <div className="kv-line">
                   <span>{t.rowPolicyProof}</span>
                   <strong style={{ color: "var(--forest)", fontSize: "0.77rem" }}>
@@ -1316,42 +1341,30 @@ export function MidnightLab({ client, locale, onResetClient }: MidnightLabProps)
             <div className="platform-pills">
               <button
                 type="button"
-                className={`scenario-chip ${
-                  sdkPlatform === "shopify" ? "danger-chip" : ""
+                className={`scenario-chip platform-chip ${
+                  sdkPlatform === "shopify" ? "active" : ""
                 }`}
-                style={
-                  sdkPlatform === "shopify"
-                    ? { borderColor: "var(--crimson)", color: "var(--crimson)" }
-                    : undefined
-                }
+                aria-pressed={sdkPlatform === "shopify"}
                 onClick={() => setSdkPlatform("shopify")}
               >
                 Shopify SDK (@fargo/sdk)
               </button>
               <button
                 type="button"
-                className={`scenario-chip ${
-                  sdkPlatform === "woocommerce" ? "danger-chip" : ""
+                className={`scenario-chip platform-chip ${
+                  sdkPlatform === "woocommerce" ? "active" : ""
                 }`}
-                style={
-                  sdkPlatform === "woocommerce"
-                    ? { borderColor: "var(--crimson)", color: "var(--crimson)" }
-                    : undefined
-                }
+                aria-pressed={sdkPlatform === "woocommerce"}
                 onClick={() => setSdkPlatform("woocommerce")}
               >
                 WooCommerce Webhook Hook
               </button>
               <button
                 type="button"
-                className={`scenario-chip ${
-                  sdkPlatform === "erp-rest" ? "danger-chip" : ""
+                className={`scenario-chip platform-chip ${
+                  sdkPlatform === "erp-rest" ? "active" : ""
                 }`}
-                style={
-                  sdkPlatform === "erp-rest"
-                    ? { borderColor: "var(--crimson)", color: "var(--crimson)" }
-                    : undefined
-                }
+                aria-pressed={sdkPlatform === "erp-rest"}
                 onClick={() => setSdkPlatform("erp-rest")}
               >
                 B2B ERP REST API (/v1/orders/verify)
