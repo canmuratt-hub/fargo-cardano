@@ -1,11 +1,12 @@
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
-import "@fontsource/ibm-plex-mono/600.css";
-import "@fontsource/plus-jakarta-sans/400.css";
-import "@fontsource/plus-jakarta-sans/500.css";
-import "@fontsource/plus-jakarta-sans/600.css";
-import "@fontsource/plus-jakarta-sans/700.css";
-import "@fontsource/plus-jakarta-sans/800.css";
+// Self-hosted type (strict CSP: font-src 'self' data:)
+//   Archivo (width axis)  — condensed display headlines
+//   Geist / Geist Mono    — interface text and ledger data
+//   Instrument Serif      — editorial italic accents
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
 // Base tokens first: commerce.css (imported by App) layers on top of them.
 import "./styles.css";
 import React from "react";

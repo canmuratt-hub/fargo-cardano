@@ -37,7 +37,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import type { Locale } from "../i18n";
 import { ProductArt } from "../ui/ProductArt";
-import { EASE_OUT, SPRING, ZkSealPreview } from "../ui/primitives";
+import { Barcode, EASE_OUT, SPRING, StageHead, ZkSealPreview } from "../ui/primitives";
 import type { UiCopy } from "../ui/uiCopy";
 import { CATALOG, type CartLine, JURY_PRODUCT_SKU, cartTotal, findProduct } from "./catalog";
 import { type CommerceCopy, fmt } from "./copy";
@@ -296,21 +296,22 @@ export function Storefront({
 
   return (
     <main className="shop">
-      <div className="shop-head">
-        <div className="shop-head-copy">
-          <span className="eyebrow">{c.shopEyebrow}</span>
-          <h2 className="section-title">{c.shopTitle}</h2>
-          <p className="section-sub">{c.shopSubtitle}</p>
-        </div>
-        <button type="button" className="cart-trigger" onClick={openCart}>
-          <ShoppingCart size={17} />
-          <span className="cart-trigger-label">{ui.cartButton}</span>
-          <motion.span key={lineCount} className="cart-count" initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={SPRING}>
-            {lineCount}
-          </motion.span>
-          <span className="cart-trigger-total mono">{formatUnits(totalBase)} tUSDrf</span>
-        </button>
-      </div>
+      <StageHead
+        index="01"
+        eyebrow={c.shopEyebrow}
+        title={c.shopTitle}
+        sub={c.shopSubtitle}
+        aside={
+          <button type="button" className="cart-trigger" onClick={openCart}>
+            <ShoppingCart size={17} />
+            <span className="cart-trigger-label">{ui.cartButton}</span>
+            <motion.span key={lineCount} className="cart-count" initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={SPRING}>
+              {lineCount}
+            </motion.span>
+            <span className="cart-trigger-total mono">{formatUnits(totalBase)} tUSDrf</span>
+          </button>
+        }
+      />
 
       <ul className="promise-row">
         <li>
@@ -325,13 +326,17 @@ export function Storefront({
       </ul>
 
       <motion.div className="shop-grid" variants={gridVariants} initial="hidden" animate="show">
-        {ordered.map((p) => {
+        {ordered.map((p, idx) => {
           const copy = p[locale];
           const inCart = cart.some((l) => l.sku === p.sku);
           return (
             <motion.div key={p.sku} className={`shop-cell ${p.featured ? "is-featured" : ""}`} variants={itemVariants}>
               <article className={`shop-card ${p.featured ? "featured" : ""}`} onPointerMove={tilt} onPointerLeave={untilt}>
-                <div className="shop-visual">
+                <div className="shop-visual" data-icon={p.icon}>
+                  <div className="plate-meta mono" aria-hidden="true">
+                    <span>{p.sku}</span>
+                    <span>N°{String(idx + 1).padStart(2, "0")}</span>
+                  </div>
                   <ProductArt icon={p.icon} />
                   {p.featured && (
                     <div className="jury-badges">
@@ -474,7 +479,7 @@ export function Storefront({
                                   exit={{ opacity: 0, x: 40 }}
                                   transition={SPRING}
                                 >
-                                  <div className="cart-thumb">
+                                  <div className="cart-thumb" data-icon={p.icon}>
                                     <ProductArt icon={p.icon} />
                                   </div>
                                   <div className="cart-line-main">
@@ -533,6 +538,7 @@ export function Storefront({
                         <p className="mono">
                           {placed.order.id} · {formatUnits(BigInt(placed.order.amount))} tUSDrf
                         </p>
+                        <Barcode value={placed.order.id} className="success-barcode" />
                       </div>
                       <dl className="kv-table">
                         <div className="kv-line">

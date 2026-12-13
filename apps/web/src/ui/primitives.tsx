@@ -280,8 +280,8 @@ export function ZkSealPreview({ seed, label, note }: { readonly seed: string; re
           <defs>
             <path id={`${id}c`} d="M60 60 m-46 0 a46 46 0 1 1 92 0 a46 46 0 1 1 -92 0" />
             <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#b39bff" />
-              <stop offset="1" stopColor="#5b8cff" />
+              <stop offset="0" stopColor="#c9bcff" />
+              <stop offset="1" stopColor="#8f99ff" />
             </linearGradient>
           </defs>
           <circle cx="60" cy="60" r="56" className="zk-seal-outer" stroke={`url(#${id}g)`} />
@@ -320,30 +320,150 @@ export function ZkSealPreview({ seed, label, note }: { readonly seed: string; re
 }
 
 // ---------------------------------------------------------------------------
-// Brand mark + skeleton
+// Brand mark: a shipping-tag "F" with the escrow seal in the corner
 // ---------------------------------------------------------------------------
 
 export function BrandMark({ size = 38 }: { readonly size?: number }) {
-  const id = useSafeId("bm");
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7aa7ff" />
-          <stop offset="0.55" stopColor="#3b82f6" />
-          <stop offset="1" stopColor="#8b5cf6" />
-        </linearGradient>
-        <radialGradient id={`${id}r`} cx="0.3" cy="0.2" r="0.9">
-          <stop offset="0" stopColor="#1b2740" />
-          <stop offset="1" stopColor="#0a0f19" />
-        </radialGradient>
-      </defs>
-      <path d="M20 1.8 L36.2 11.1 V28.9 L20 38.2 L3.8 28.9 V11.1 Z" fill={`url(#${id}r)`} stroke={`url(#${id}g)`} strokeWidth="1.4" />
-      <path d="M15 12.5 H26.5 M15 12.5 V27.5 M15 19.8 H23.5" stroke={`url(#${id}g)`} strokeWidth="3" strokeLinecap="round" fill="none" />
-      <circle cx="27.5" cy="27" r="1.9" fill="#10b981" />
+      <path d="M4 2 H36 a2 2 0 0 1 2 2 V30 L30 38 H4 a2 2 0 0 1 -2 -2 V4 a2 2 0 0 1 2 -2 Z" className="brand-mark-tag" />
+      <path d="M12 10 H28 V15 H17.5 V18.5 H26 V23.5 H17.5 V31 H12 Z" className="brand-mark-f" />
+      <path d="M30 38 V32 a2 2 0 0 1 2 -2 H38 Z" className="brand-mark-seal" />
     </svg>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Split-word reveal for display headlines (masks each word, slides it up)
+// ---------------------------------------------------------------------------
+
+export interface RevealSegment {
+  readonly text: string;
+  readonly className?: string;
+}
+
+/**
+ * English loanwords keep English casing inside Turkish uppercase text: with
+ * lang="tr", CSS uppercases "i" to "İ" (STABLECOİN, MİDNİGHT). Wrapping these
+ * words in lang="en" keeps the Turkish words around them correctly dotted.
+ */
+const LOANWORDS = /^(stablecoin|escrow|midnight|cardano|lace|contracts|settings|commitment|script|aiken|lucid|shield|wallet|guard|compact|webhook)/i;
+
+/** One wrapping span, so flex parents (eyebrows, marquee items) see a single item. */
+export function LoanText({ text }: { readonly text: string }) {
+  return (
+    <span>
+      {text.split(/(\s+)/).map((part, i) =>
+        LOANWORDS.test(part) ? (
+          <span key={i} lang="en">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </span>
+  );
+}
+
+export function SplitReveal({
+  segments,
+  delay = 0,
+  stagger = 0.05,
+}: {
+  readonly segments: readonly RevealSegment[];
+  readonly delay?: number;
+  readonly stagger?: number;
+}) {
+  let index = 0;
+  return (
+    <>
+      {segments.flatMap((seg, si) =>
+        seg.text
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((word, wi) => {
+            const i = index++;
+            return (
+              <span key={`${si}-${wi}-${word}`} className="word-wrap">
+                <span className={`word ${seg.className ?? ""}`} lang={LOANWORDS.test(word) ? "en" : undefined}>
+                  <motion.span
+                    className="word-inner"
+                    initial={{ y: "108%" }}
+                    animate={{ y: "0%" }}
+                    transition={{ duration: 0.95, ease: EASE_OUT, delay: delay + i * stagger }}
+                  >
+                    {word}
+                  </motion.span>
+                </span>{" "}
+              </span>
+            );
+          }),
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Deterministic barcode (decorative manifest detail, derived from an id)
+// ---------------------------------------------------------------------------
+
+export function Barcode({ value, className = "" }: { readonly value: string; readonly className?: string }) {
+  const bars: { x: number; w: number }[] = [];
+  let h = 0x811c9dc5;
+  let x = 0;
+  const seed = `${value}|fargo`;
+  for (let i = 0; i < 54; i += 1) {
+    h ^= seed.charCodeAt(i % seed.length) + i;
+    h = Math.imul(h, 0x01000193) >>> 0;
+    const w = 1 + (h % 3);
+    if (i % 2 === 0) bars.push({ x, w });
+    x += w + (i % 2 === 0 ? 0 : 0.6);
+  }
+  return (
+    <svg className={`barcode ${className}`} viewBox={`0 0 ${x.toFixed(1)} 24`} preserveAspectRatio="none" aria-hidden="true">
+      {bars.map((b) => (
+        <rect key={b.x} x={b.x} y="0" width={b.w} height="24" />
+      ))}
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Section head: outline index numeral + eyebrow + display title
+// ---------------------------------------------------------------------------
+
+export function StageHead({
+  index,
+  eyebrow,
+  title,
+  sub,
+  aside,
+}: {
+  readonly index: string;
+  readonly eyebrow: ReactNode;
+  readonly title: ReactNode;
+  readonly sub?: ReactNode;
+  readonly aside?: ReactNode;
+}) {
+  return (
+    <header className="stage-head">
+      <span className="stage-index" aria-hidden="true">
+        {index}
+      </span>
+      <div className="stage-head-copy">
+        <span className="eyebrow">{typeof eyebrow === "string" ? <LoanText text={eyebrow} /> : eyebrow}</span>
+        <h2 className="section-title">{typeof title === "string" ? <LoanText text={title} /> : title}</h2>
+        {sub && <p className="section-sub">{sub}</p>}
+      </div>
+      {aside && <div className="stage-head-aside">{aside}</div>}
+    </header>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Skeleton
+// ---------------------------------------------------------------------------
 
 export function Skeleton({ width, height = 14, round = false }: { readonly width: number | string; readonly height?: number; readonly round?: boolean }) {
   return <span className={`skeleton ${round ? "round" : ""}`} style={{ width, height }} aria-hidden="true" />;

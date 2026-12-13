@@ -5,13 +5,14 @@
 import type { ProductIcon } from "../commerce/catalog";
 import { useSafeId } from "./primitives";
 
+/** Accent per product, tuned to sit on its coloured plate (see .shop-visual[data-icon]). */
 export const PRODUCT_ACCENT: Record<ProductIcon, string> = {
-  key: "#4f8dff",
-  vault: "#10b981",
-  router: "#22d3ee",
-  node: "#7c8cff",
-  tablet: "#8b5cf6",
-  cable: "#f5a524",
+  key: "#d8f74a",
+  vault: "#17b26a",
+  router: "#7b5cff",
+  node: "#2537ff",
+  tablet: "#d8f74a",
+  cable: "#ff6a1a",
 };
 
 // 9×9 QR-like pattern for the Cold Vault e-ink screen (1 = dark module)
@@ -168,8 +169,8 @@ export function ProductArt({ icon, className = "" }: { readonly icon: ProductIco
     <svg className={`product-art art-${icon} ${className}`} viewBox="0 0 240 160" aria-hidden="true">
       <defs>
         <linearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#273149" />
-          <stop offset="1" stopColor="#111724" />
+          <stop offset="0" stopColor="#34343b" />
+          <stop offset="1" stopColor="#141417" />
         </linearGradient>
         <linearGradient id={`${id}m`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#b7c1d1" />

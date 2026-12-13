@@ -26,6 +26,7 @@ const en = {
 
   connectLace: "Connect Lace Wallet",
   connectDemo: "Connect Demo Wallet (Dry-Run)",
+  connectShort: "Connect",
   connecting: "Connecting…",
   faucet: "+500 Test USDrf",
   minting: "Minting…",
@@ -151,6 +152,7 @@ const tr: CommerceCopy = {
 
   connectLace: "Lace Wallet Bağla",
   connectDemo: "Demo Cüzdan Bağla (Dry-Run)",
+  connectShort: "Bağla",
   connecting: "Bağlanıyor…",
   faucet: "+500 Test USDrf Al",
   minting: "Basılıyor…",

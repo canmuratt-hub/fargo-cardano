@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Live architecture map: Lace Wallet → Aiken Escrow → ContractsLibrary Guard →
-// Midnight ZK Shield. Packets and node states follow the tracked order's
-// status (draft / locked / shipped / released / refunded) and the checkout step.
+// Live protocol route: Lace Wallet → Aiken Escrow → ContractsLibrary Guard →
+// Midnight ZK Shield, drawn as a shipping route with four stops. Parcels and
+// stop states follow the tracked order's status (draft / locked / shipped /
+// released / refunded) and the checkout step in progress.
 
 import type { StoreOrder } from "@fargo/sdk";
 import { AnimatePresence, motion } from "framer-motion";
@@ -54,12 +55,13 @@ export interface FlowDiagramProps {
   readonly walletConnected: boolean;
 }
 
-const TONE_HEX: Record<Tone, string> = {
-  sapphire: "#4f8dff",
-  emerald: "#10b981",
-  violet: "#8b5cf6",
-  amber: "#f5a524",
-  neutral: "#7d879a",
+/** Theme-aware: resolved from the day / night token set. */
+const TONE_VAR: Record<Tone, string> = {
+  sapphire: "var(--blue)",
+  emerald: "var(--green)",
+  violet: "var(--violet)",
+  amber: "var(--orange)",
+  neutral: "var(--ink-3)",
 };
 
 function deriveView(p: FlowDiagramProps): FlowView {
@@ -196,20 +198,22 @@ function deriveView(p: FlowDiagramProps): FlowView {
 }
 
 const NODE_META: Record<NodeKey, { icon: ReactNode; base: Tone }> = {
-  wallet: { icon: <Wallet size={22} strokeWidth={1.7} />, base: "sapphire" },
-  escrow: { icon: <LockKeyhole size={22} strokeWidth={1.7} />, base: "sapphire" },
-  guard: { icon: <ShieldCheck size={22} strokeWidth={1.7} />, base: "emerald" },
-  zk: { icon: <Fingerprint size={22} strokeWidth={1.7} />, base: "violet" },
+  wallet: { icon: <Wallet size={22} strokeWidth={1.6} />, base: "sapphire" },
+  escrow: { icon: <LockKeyhole size={22} strokeWidth={1.6} />, base: "sapphire" },
+  guard: { icon: <ShieldCheck size={22} strokeWidth={1.6} />, base: "emerald" },
+  zk: { icon: <Fingerprint size={22} strokeWidth={1.6} />, base: "violet" },
 };
 
 function FlowNode({
   k,
+  n,
   view,
   title,
   short,
   sub,
 }: {
   readonly k: NodeKey;
+  readonly n: number;
   readonly view: NodeView;
   readonly title: string;
   readonly short: string;
@@ -219,19 +223,24 @@ function FlowNode({
   return (
     <motion.div
       className={`flow-node is-${view.state}`}
-      style={{ "--tone": TONE_HEX[tone] } as CSSProperties}
+      style={{ "--tone": TONE_VAR[tone] } as CSSProperties}
       animate={{ y: view.state === "active" ? -2 : 0 }}
       transition={SPRING}
     >
+      <span className="flow-num mono" aria-hidden="true">
+        STOP 0{n}
+      </span>
       <div className="flow-ring">
         <span className="flow-ring-spin" />
         <span className="flow-ring-core">{NODE_META[k].icon}</span>
       </div>
-      <div className="flow-node-title">
-        <span className="flow-full">{title}</span>
-        <span className="flow-short">{short}</span>
+      <div className="flow-node-text">
+        <div className="flow-node-title">
+          <span className="flow-full">{title}</span>
+          <span className="flow-short">{short}</span>
+        </div>
+        <div className="flow-node-sub mono">{sub}</div>
       </div>
-      <div className="flow-node-sub mono">{sub}</div>
       <div className="flow-chip-slot">
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
@@ -254,13 +263,11 @@ function FlowLink({ view }: { readonly view: LinkView }) {
   return (
     <div
       className={`flow-link is-${view.mode} ${view.reverse ? "is-reverse" : ""}`}
-      style={{ "--tone": TONE_HEX[view.tone] } as CSSProperties}
+      style={{ "--tone": TONE_VAR[view.tone] } as CSSProperties}
       aria-hidden="true"
     >
-      <svg className="flow-link-svg" width="100%" height="12">
-        <line className="flow-link-track" x1="0" y1="6" x2="100%" y2="6" />
-        <line className="flow-link-dash" x1="0" y1="6" x2="100%" y2="6" />
-      </svg>
+      <span className="flow-link-track" />
+      <span className="flow-link-fill" />
       <span className="flow-packet" />
       <span className="flow-packet" />
       <span className="flow-packet" />
@@ -269,7 +276,6 @@ function FlowLink({ view }: { readonly view: LinkView }) {
           <motion.span
             key={view.label}
             className="flow-link-label mono"
-            style={{ x: "-50%" }}
             initial={{ opacity: 0, y: 4, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
@@ -294,7 +300,7 @@ export function FlowDiagram(props: FlowDiagramProps) {
       : { draft: c.stDraft, locked: c.stLocked, shipped: c.stShipped, released: c.stReleased, refunded: c.stRefunded }[status];
 
   return (
-    <div className="flow-card" style={{ "--tone": TONE_HEX[view.tone] } as CSSProperties}>
+    <div className="flow-card" style={{ "--tone": TONE_VAR[view.tone] } as CSSProperties}>
       <AnimatePresence>
         <motion.span
           key={sweepKey}
@@ -328,13 +334,13 @@ export function FlowDiagram(props: FlowDiagramProps) {
       </div>
 
       <div className="flow-row">
-        <FlowNode k="wallet" view={view.nodes.wallet} title={ui.nodeWallet} short={ui.nodeWalletShort} sub={ui.nodeWalletSub} />
+        <FlowNode k="wallet" n={1} view={view.nodes.wallet} title={ui.nodeWallet} short={ui.nodeWalletShort} sub={ui.nodeWalletSub} />
         <FlowLink view={view.links[0]} />
-        <FlowNode k="escrow" view={view.nodes.escrow} title={ui.nodeEscrow} short={ui.nodeEscrowShort} sub={ui.nodeEscrowSub} />
+        <FlowNode k="escrow" n={2} view={view.nodes.escrow} title={ui.nodeEscrow} short={ui.nodeEscrowShort} sub={ui.nodeEscrowSub} />
         <FlowLink view={view.links[1]} />
-        <FlowNode k="guard" view={view.nodes.guard} title={ui.nodeGuard} short={ui.nodeGuardShort} sub={ui.nodeGuardSub} />
+        <FlowNode k="guard" n={3} view={view.nodes.guard} title={ui.nodeGuard} short={ui.nodeGuardShort} sub={ui.nodeGuardSub} />
         <FlowLink view={view.links[2]} />
-        <FlowNode k="zk" view={view.nodes.zk} title={ui.nodeZk} short={ui.nodeZkShort} sub={ui.nodeZkSub} />
+        <FlowNode k="zk" n={4} view={view.nodes.zk} title={ui.nodeZk} short={ui.nodeZkShort} sub={ui.nodeZkSub} />
       </div>
 
       <div className="flow-phase" aria-live="polite">

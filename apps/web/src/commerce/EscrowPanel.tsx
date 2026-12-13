@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Locale } from "../i18n";
-import { CodeCard, CountdownRing, SPRING, Segmented, Skeleton } from "../ui/primitives";
+import { Barcode, CodeCard, CountdownRing, SPRING, Segmented, Skeleton } from "../ui/primitives";
 import type { UiCopy } from "../ui/uiCopy";
 import { findProduct } from "./catalog";
 import { type CommerceCopy, fmt } from "./copy";
@@ -184,7 +184,7 @@ export function EscrowPanel({
         <div className="empty-orb" aria-hidden="true">
           <PackageCheck size={30} strokeWidth={1.5} />
         </div>
-        <h3>{c.epTitle}</h3>
+        <h3>{ui.emptyTitle}</h3>
         <p>{c.epEmpty}</p>
         {onGoShop && (
           <button type="button" className="btn-primary" onClick={onGoShop}>
@@ -331,17 +331,13 @@ export function EscrowPanel({
     <main className="escrow">
       <aside className="card order-list">
         <div className="order-list-head">
-          <div>
-            <span className="eyebrow">
-              {ui.ordersHeading} · {orders.length}
-            </span>
-            <h2 className="card-title">{c.epTitle}</h2>
-          </div>
-          <button type="button" className="icon-btn" aria-label={c.refresh} title={c.refresh} onClick={onRefresh}>
-            <RefreshCw size={14} />
+          <span className="eyebrow">
+            {ui.ordersHeading} · {orders.length}
+          </span>
+          <button type="button" className="icon-btn sm" aria-label={c.refresh} title={c.refresh} onClick={onRefresh}>
+            <RefreshCw size={13} />
           </button>
         </div>
-        <p className="card-desc">{c.epDesc}</p>
         <LayoutGroup id="orders">
           <ul className="order-items">
             <AnimatePresence initial={false}>
@@ -378,9 +374,13 @@ export function EscrowPanel({
                 {order.network === "preprod" ? "Cardano Preprod" : c.modeDryTitle}
               </span>
               <div className="order-title">
-                <span className="mono">{order.id}</span>
-                <span className="order-amount mono">{formatUnits(BigInt(order.amount))} tUSDrf</span>
+                <span className="order-id mono">{order.id}</span>
+                <Barcode value={order.id} className="order-barcode" />
               </div>
+              <span className="order-amount">
+                {formatUnits(BigInt(order.amount))}
+                <small>tUSDrf</small>
+              </span>
               <p className="card-desc">{order.items.map((i) => `${i.quantity} × ${findProduct(i.sku)?.[locale].name ?? i.name}`).join(" · ")}</p>
             </div>
             <div className="role-switch">
